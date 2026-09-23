@@ -8,6 +8,32 @@ Evidence tags used throughout: **[LIVE]** observed on production · **[CODE]** r
 
 ---
 
+## 000. CURRENT SCORE (23 Sep 2026, live `x-build-sha: 6e85660` = `main`)
+
+**Score: 81 / 100** (69 at original audit → 78 after P1/P2 deploy → 81).
+
+**Readiness: NOT READY for real orders**, solely because of two owner-confirmed, deliberately deferred pre-launch items: the checksum-invalid GSTIN `05MODEE5678F1Z5` and the `rzp_test_` Razorpay key. With those replaced (real GSTIN, live keys) the projected score is **~86 / 100, READY WITH CONDITIONS**.
+
+| Area | Max | Original | After P1/P2 | **Now** | Change / remaining gap |
+|---|---|---|---|---|---|
+| Architecture | 10 | 8 | 9 | **9** | Order-state table + lifecycle trigger. Gap: refunds executed manually. |
+| Security | 20 | 15 | 17 | **17** | Next 16.3.6, 0 prod advisories, gates re-probed. Gap: P3 items (error text leak, apex HSTS). |
+| Payment Security | 15 | 10 | 11 | **11** | `authorized` handling fixed. Gap: test keys, so no real money (deliberate). |
+| E-commerce Correctness | 10 | 6 | 8 | **9** | +1: real `net_quantity` live on all 8 PDPs + JSON-LD `size`. Gap: Sun Shield kept in "SPF" without tested SPF (owner decision: keep as is). |
+| SEO | 10 | 8 | 8 | **8** | Gap: P3 hygiene (`/shop` 404, no ItemList on `/products`, 404 canonical). |
+| Performance | 10 | 7 | 8 | **8** | PDP hero preloaded; JS −4%. Gap: no lab/field CWV run. |
+| Accessibility | 5 | 4 | 4 | **4** | axe suites pass. Gap: manual keyboard pass. |
+| UX/CRO | 10 | 6 | 6 | **7** | +1: sizes shown, no phantom loyalty perks. Gap: zero approved reviews. |
+| Privacy/Compliance | 5 | 2 | 3 | **4** | +1: per-category retention periods + DPDP rights section live. Gap: invalid GSTIN published (deliberate). |
+| Observability/DevOps | 5 | 3 | 4 | **4** | Slack channel verified; reconciliation alert now Slack/Discord-compatible. Gap: no real alert received yet to prove `OPS_ALERT_WEBHOOK_URL` is wired. |
+| **Total** | **100** | **69** | **78** | **81** | |
+
+**Verified live since the 78 score:** net quantities render on the PDP (e.g. `LIP CARE · 4.5 g`, `SPF · 50 g`) and in Product JSON-LD; `/privacy-policy` shows "How long we keep data" (8-year tax records, 30-day erasure, 3-year support records) and "Your rights" (no "portability"); cron endpoints still return 401 without the secret.
+
+**Owner decisions recorded:** GSTIN + Razorpay test keys deliberate · Sun Shield wording/category unchanged until a lab SPF report exists · support line `0135 2000 000` not being checked for now. Net quantities match the example values supplied during remediation; confirm once against the printed packs.
+
+---
+
 ## 00. RE-AUDIT AFTER DEPLOY (23 Sep 2026, live `x-build-sha: eb1fc7a` = `main`)
 
 **Score: 69 → 78 / 100. Readiness: still NOT READY**, only because of the two deferred P0s, both re-confirmed live: GSTIN `05MODEE5678F1Z5` (footer, PDPs, Org JSON-LD) and `rzp_test_SZ3dNBE8k7p1N3` in the checkout bundle.
