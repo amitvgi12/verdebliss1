@@ -41,6 +41,12 @@ next-env.d.ts
 .claude/worktrees/
 # .gstack workflow state (local)
 .gstack/
+# Locally installed agent skills (e.g. hairline) — per-machine, not project code
+.claude/skills/
+.agents/
+skills-lock.json
+# Design-review screenshots and records
+.hallmark/
 
 # ─── Editors / OS ───────────────────────────────────────────
 .DS_Store
