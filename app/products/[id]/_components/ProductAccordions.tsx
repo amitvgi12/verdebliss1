@@ -15,17 +15,14 @@ const HOW_TO_USE = [
 
 const BENEFITS = [
   {
-    icon: '📋',
     title: 'Full formula context',
     desc: 'Full INCI, PAO, allergen notes, and seller details are available before purchase.',
   },
   {
-    icon: '🌿',
     title: 'Routine-first positioning',
     desc: 'Designed as a cosmetic ritual step without medical, diagnostic, or treatment claims.',
   },
   {
-    icon: '⚠️',
     title: 'Use with care',
     desc: 'Patch-test and allergen guidance help you decide whether the formula suits your skin.',
   },
@@ -53,11 +50,8 @@ export default function ProductAccordions({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 20 }}>
           {BENEFITS.map((benefit) => (
             <div key={benefit.title} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ fontSize: 20, lineHeight: 1 }} aria-hidden="true">
-                {benefit.icon}
-              </span>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 2 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 2 }}>
                   {benefit.title}
                 </div>
                 <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.6 }}>{benefit.desc}</div>
@@ -84,7 +78,6 @@ export default function ProductAccordions({
                   fontSize: 12,
                   color: C.text,
                   lineHeight: 1.8,
-                  fontStyle: 'italic',
                   background: C.ivory,
                   borderRadius: 8,
                   padding: '10px 12px',
@@ -104,7 +97,7 @@ export default function ProductAccordions({
                 <span
                   key={f}
                   style={{
-                    fontSize: 10,
+                    fontSize: 12,
                     padding: '3px 9px',
                     borderRadius: 99,
                     background: C.sagePale,
@@ -112,7 +105,7 @@ export default function ProductAccordions({
                     fontWeight: 600,
                   }}
                 >
-                  ✓ {f}-Free
+                  {f}-free
                 </span>
               ))}
             </div>
@@ -167,8 +160,8 @@ export default function ProductAccordions({
             >
               <div
                 style={{
-                  fontSize: 11,
-                  fontWeight: 700,
+                  fontSize: 12,
+                  fontWeight: 600,
                   color: '#8B6914',
                   marginBottom: 5,
                   display: 'flex',
@@ -192,8 +185,8 @@ export default function ProductAccordions({
                 border: `1px solid ${C.border}`,
               }}
             >
-              <div style={{ fontSize: 11, fontWeight: 700, color: C.text, marginBottom: 4 }}>
-                🧪 Patch Test Recommended
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.text, marginBottom: 4 }}>
+                Patch Test Recommended
               </div>
               <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.6 }}>
                 Apply a small amount to the inner forearm 24 hours before first full use.
@@ -211,7 +204,7 @@ export default function ProductAccordions({
                 border: `1px solid ${C.border}`,
               }}
             >
-              <div style={{ fontSize: 11, fontWeight: 700, color: C.terra, marginBottom: 4 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.terra, marginBottom: 4 }}>
                 ℹ️ Age Guidance
               </div>
               <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.6 }}>

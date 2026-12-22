@@ -6,7 +6,7 @@ import { BUSINESS_COMPLIANCE } from '@/constants/businessCompliance'
 export default function LegalPage({ doc, cta }: { doc: LegalDocument; cta?: React.ReactNode }) {
   return (
     <article className="bg-bg">
-      <header className="legal-hero px-4">
+      <header className="legal-hero">
         <div className="site-container-narrow">
           <Link
             href="/"

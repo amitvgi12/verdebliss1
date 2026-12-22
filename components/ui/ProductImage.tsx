@@ -18,12 +18,19 @@ interface ProductImageProps {
   product?: Pick<Product, 'image_url' | 'name' | 'ingredient'> | null
   priority?: boolean
   sizes?: string
+  /**
+   * `contain` (default) insets the bottle on a neutral wash: PDP, cart,
+   * checkout and account thumbnails. `cover` fills the frame with the
+   * photograph: the redesigned product cards.
+   */
+  fit?: 'contain' | 'cover'
 }
 
 export default function ProductImage({
   product,
   priority = false,
   sizes = '(max-width: 768px) 100vw, 50vw',
+  fit = 'contain',
 }: ProductImageProps) {
   const ingredient = product?.ingredient
   const src =
@@ -42,7 +49,7 @@ export default function ProductImage({
         }
         fill
         sizes={sizes}
-        className="object-contain p-[10%]"
+        className={fit === 'cover' ? 'object-cover object-center' : 'object-contain p-[10%]'}
         priority={priority}
       />
     </div>

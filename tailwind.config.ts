@@ -26,9 +26,9 @@ const config: Config = {
         // Sage / Olive
         sage: '#7D9B76',
         sagePale: '#EAF0E8',
-        olive: '#5C7A52',
+        olive: '#455C3C',
         // Terracotta
-        terra: '#C07A5A',
+        terra: '#8F4B32',
         terraPale: '#F6EDE8',
         // Gold
         gold: '#BFA06A',
@@ -39,7 +39,7 @@ const config: Config = {
         // Text
         text: '#1C221E',
         muted: '#5C6C4D',
-        light: '#A8BAA9',
+        light: '#5C6C4D',
         // Structure
         border: '#E4DAD0',
       },

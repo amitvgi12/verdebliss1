@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import { ArrowRight, Heart, Minus, Plus, ArrowLeftRight } from 'lucide-react'
 import ProductImage from '@/components/ui/ProductImage'
 import Stars from '@/components/ui/Stars'
@@ -50,7 +49,7 @@ export default function ProductCard({
   }
 
   return (
-    <motion.article whileTap={{ scale: 0.985 }} className="vb-product-card">
+    <article className="vb-product-card">
       <div className="vb-product-card__media">
         <Link
           href={href}
@@ -66,7 +65,8 @@ export default function ProductCard({
           <ProductImage
             product={p}
             priority={priority}
-            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 280px"
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 320px"
+            fit="cover"
           />
         </Link>
 
@@ -85,7 +85,7 @@ export default function ProductCard({
 
         {(stockOut || !priceAvailable) && (
           <div className="vb-product-card__badges">
-            <ProductBadge label={stockOut ? 'SOLD OUT' : 'PRICE UNAVAILABLE'} tone="danger" />
+            <ProductBadge label={stockOut ? 'Sold out' : 'Price unavailable'} tone="danger" />
           </div>
         )}
       </div>
@@ -187,40 +187,42 @@ export default function ProductCard({
           </button>
         )}
 
-        <Link
-          href={href}
-          className="vb-product-card__details"
-          aria-label={`Read more about ${p.name}`}
-        >
-          View details <ArrowRight size={13} />
-        </Link>
+        <div className="vb-product-card__links">
+          <Link
+            href={href}
+            className="vb-product-card__details"
+            aria-label={`Read more about ${p.name}`}
+          >
+            View details <ArrowRight size={13} />
+          </Link>
 
-        <button
-          type="button"
-          onClick={() => compareToggle(p)}
-          disabled={compareDisabled}
-          aria-pressed={inCompare}
-          aria-label={
-            inCompare
-              ? `Remove ${p.name} from comparison`
-              : compareDisabled
-                ? `Comparison full — remove a product first`
-                : `Add ${p.name} to comparison`
-          }
-          className={`vb-product-card__compare${inCompare ? ' vb-product-card__compare--active' : ''}`}
-        >
-          <ArrowLeftRight size={12} />
-          {inCompare ? 'Remove' : 'Compare'}
-        </button>
+          <button
+            type="button"
+            onClick={() => compareToggle(p)}
+            disabled={compareDisabled}
+            aria-pressed={inCompare}
+            aria-label={
+              inCompare
+                ? `Remove ${p.name} from comparison`
+                : compareDisabled
+                  ? `Comparison full — remove a product first`
+                  : `Add ${p.name} to comparison`
+            }
+            className={`vb-product-card__compare${inCompare ? ' vb-product-card__compare--active' : ''}`}
+          >
+            <ArrowLeftRight size={12} />
+            {inCompare ? 'Remove' : 'Compare'}
+          </button>
+        </div>
       </div>
-    </motion.article>
+    </article>
   )
 }
 
 const TONE_CLASSES = {
-  danger: 'bg-[#B91C1C]',
-  warning: 'bg-[#B45309]',
-  forest: 'bg-forest/90',
+  danger: 'bg-[var(--color-danger)]',
+  warning: 'bg-[var(--color-signal)]',
+  forest: 'bg-[var(--color-accent)]',
 } as const
 
 function ProductBadge({

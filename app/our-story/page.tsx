@@ -5,7 +5,7 @@ import FadeIn from '@/components/ui/FadeIn'
 export const revalidate = 3600
 
 export const metadata = {
-  title: 'Our Story — From a Pune Idea to a Dehradun Lab',
+  title: 'Our Story — From a Pune Idea to INCI-First Skincare',
   description:
     'How VerdeBliss grew from a Pune formulation idea into an INCI-first botanical skincare catalogue.',
   alternates: { canonical: 'https://www.verdebliss.com/our-story' },
@@ -25,7 +25,7 @@ const TIMELINE = [
   {
     year: '2021',
     title: 'Sourcing Standards',
-    body: 'VerdeBliss formalised its organic ingredient sourcing standards and began the process of pursuing third-party certification. Certification scope and issuers are published at /certifications as each is confirmed.',
+    body: 'VerdeBliss formalised its organic ingredient sourcing standards and began the process of pursuing third-party certification. Each certification is published in our Trust Centre once it is confirmed.',
   },
   {
     year: '2022',
@@ -50,7 +50,7 @@ const VALUES = [
     iconBg: '#EAF0E8',
     iconColor: '#2d4a32',
     title: 'Ingredient Transparency',
-    body: 'Formulas are built around named botanical ingredients with full INCI disclosure. Certification status is published at /certifications.',
+    body: 'Formulas are built around named botanical ingredients with full INCI disclosure. Certification status is published in our Trust Centre.',
   },
   {
     Icon: Heart,
@@ -108,21 +108,21 @@ export default function OurStoryPage() {
         </FadeIn>
         <ol className="story-timeline">
           {TIMELINE.map((item, i) => (
-            <FadeIn key={item.year} delay={i * 0.06}>
-              <li className="story-timeline__item soft-card soft-card-hover">
+            <li key={item.year}>
+              <FadeIn delay={i * 0.06} className="story-timeline__item soft-card soft-card-hover">
                 <div className="story-timeline__year">{item.year}</div>
                 <div>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
                 </div>
-              </li>
-            </FadeIn>
+              </FadeIn>
+            </li>
           ))}
         </ol>
       </section>
 
       {/* Values */}
-      <section className="editorial-section editorial-section--tint px-4">
+      <section className="editorial-section editorial-section--tint">
         <div className="site-container">
           <FadeIn>
             <header className="editorial-section-head">
@@ -158,7 +158,7 @@ export default function OurStoryPage() {
             Try the formulas that started it all
           </h2>
           <p className="mx-auto mb-7 max-w-[440px] text-center text-sm text-white/55">
-            Eight hero products. Every one of them rooted in the same five-year obsession with
+            Eight hero products. Every one of them rooted in the same seven-year obsession with
             getting it right.
           </p>
           <Link href="/products" className="btn-terra">

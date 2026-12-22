@@ -128,7 +128,7 @@ export const PRODUCT_COMPLIANCE: Record<string, ProductCompliance> = {
   /* Wild Berry Lip Elixir */
   6: {
     pao: 18,
-    inci: 'Caprylic/Capric Triglyceride, Butyrospermum Parkii (Shea) Butter, Vaccinium Myrtillus (Bilberry) Fruit Extract, Tocopherol (Vitamin E), Cocos Nucifera (Coconut) Oil, Flavor (Natural Berry), Ricinus Communis (Castor) Seed Oil, Beeswax (Cera Alba).',
+    inci: 'Caprylic/Capric Triglyceride, Butyrospermum Parkii (Shea) Butter, Vaccinium Myrtillus (Bilberry) Fruit Extract, Euterpe Oleracea (Acai) Fruit Extract, Tocopherol (Vitamin E), Cocos Nucifera (Coconut) Oil, Flavor (Natural Berry), Ricinus Communis (Castor) Seed Oil, Beeswax (Cera Alba).',
     allergens:
       'Contains Beeswax (not suitable for strict vegans). Contains Natural Berry Flavour. Free from: Parabens, Synthetic Fragrance, Mineral Oil.',
     patchTest: false,

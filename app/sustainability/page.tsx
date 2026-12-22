@@ -17,7 +17,7 @@ const PILLARS = [
     title: 'Packaging',
     target: '2028',
     label: 'ZERO VIRGIN PLASTIC',
-    desc: 'More recyclable and refill-ready primary packaging by 2028.',
+    desc: 'Our target: no virgin plastic in primary packaging by 2028.',
     iconBg: '#EAF0E8',
     iconColor: '#2d4a32',
     accentBar: '#2d4a32',
@@ -27,7 +27,7 @@ const PILLARS = [
     title: 'Carbon',
     target: '2030',
     label: 'CARBON-NEUTRAL TARGET',
-    desc: 'Target year for lower-carbon operations and full supplier reporting.',
+    desc: 'Our target: carbon-neutral operations by 2030, with supplier reporting.',
     iconBg: '#E3F2E8',
     iconColor: '#4a6844',
     accentBar: '#4a6844',
@@ -36,8 +36,8 @@ const PILLARS = [
     Icon: Droplets,
     title: 'Water',
     target: '−30%',
-    label: 'WATER INTENSITY',
-    desc: 'Lower water intensity in formulation and cleaning workflows.',
+    label: 'WATER REDUCTION TARGET',
+    desc: 'Our target: 30% less water in formulation and cleaning. The baseline and target date are not published yet.',
     iconBg: '#E0F0FA',
     iconColor: '#2a6b8c',
     accentBar: '#2a6b8c',
@@ -59,7 +59,7 @@ const PILLARS = [
 const COMMITMENTS = [
   {
     title: 'Carbon-neutral operations by 2030',
-    body: 'We are building supplier and operational emissions tracking toward a public reduction roadmap.',
+    body: 'We are setting up emissions tracking across our operations and suppliers so we can report progress.',
   },
   {
     title: 'Zero virgin plastic in primary packaging by 2028',
@@ -85,8 +85,7 @@ export default function SustainabilityPage() {
             <p className="editorial-hero__kicker">CLIMATE COMMITMENTS</p>
             <h1 className="editorial-hero__title">Sustainability</h1>
             <p className="editorial-hero__copy">
-              We measure what we change. What follows is our public roadmap. Evidence documents
-              should be requested before relying on specific claims.
+              These are our targets, not results. Ask us for the supporting evidence at any time.
             </p>
           </FadeIn>
         </div>
@@ -127,7 +126,7 @@ export default function SustainabilityPage() {
       </section>
 
       {/* Commitments */}
-      <section className="editorial-section editorial-section--tint px-4">
+      <section className="editorial-section editorial-section--tint">
         <div className="site-container">
           <FadeIn>
             <header className="editorial-section-head">

@@ -11,9 +11,8 @@
  */
 
 import Link from 'next/link'
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
 import { Award, ArrowLeft, ChevronRight } from 'lucide-react'
 import Stars from '@/components/ui/Stars'
 import { useProduct, useProducts } from '@/hooks/useProducts'
@@ -46,7 +45,6 @@ import RoutineRecommendations from './_components/RoutineRecommendations'
 /* ── Positioning labels — not third-party certification claims ── */
 interface Certification {
   label: string
-  emoji: string
   url: string
   org: string
   status: string
@@ -59,7 +57,6 @@ interface Certification {
 const CERTIFICATIONS: Certification[] = [
   {
     label: 'No animal testing stance',
-    emoji: '🐰',
     url: '/certifications',
     org: 'No animal testing is conducted or commissioned; third-party audit status is published in the Trust Centre',
     status: 'Audit underway',
@@ -67,7 +64,6 @@ const CERTIFICATIONS: Certification[] = [
   },
   {
     label: 'Vegan-friendly formula',
-    emoji: '🌱',
     url: '/certifications',
     org: 'Formula scope varies by SKU; evidence status is published in the Trust Centre',
     status: 'Evidence review',
@@ -75,7 +71,6 @@ const CERTIFICATIONS: Certification[] = [
   },
   {
     label: 'Skin compatibility notes',
-    emoji: '🏥',
     url: '/certifications',
     org: 'Internal skin-compatibility assessment is complete; independent evidence file is in review',
     status: 'Evidence file',
@@ -84,7 +79,6 @@ const CERTIFICATIONS: Certification[] = [
   },
   {
     label: 'Packaging documentation',
-    emoji: '♻️',
     url: '/certifications',
     org: 'Packaging material evidence and supplier documentation are being prepared for review',
     status: 'Evidence file',
@@ -193,12 +187,12 @@ export default function ProductDetailClient({
           padding: '0 24px',
         }}
       >
-        <div style={{ fontSize: 48 }}>🌿</div>
         <div style={{ fontFamily: FONT.serif, fontSize: 22, color: C.muted }}>
           Product not found
         </div>
         <button
           onClick={() => router.push('/products')}
+          className="pdp-back"
           style={{
             background: C.forest,
             color: 'white',
@@ -228,17 +222,12 @@ export default function ProductDetailClient({
   const mrp = priceOffer.mrp
   const discount = priceOffer.discountPercent
   const loyalPts = priceAvailable ? Math.floor(priceOffer.price / 20) : 0
-  const catLabel = (p.category ?? 'Skincare').toUpperCase()
+  const catLabel = p.category ?? 'Skincare'
   const stockCount = typeof p.stock === 'number' ? p.stock : null
   const stockOut = stockCount === 0
   const maxQty = Math.min(stockCount ?? MAX_CART_ITEM_QTY, MAX_CART_ITEM_QTY)
   const stockTone =
     stockCount == null ? null : stockCount <= 0 ? 'out' : stockCount <= 5 ? 'low' : 'in'
-
-  const sectionPad = isMobile ? '20px 16px 48px' : '32px 24px 64px'
-  const gridStyle: CSSProperties = isMobile
-    ? { display: 'flex', flexDirection: 'column', gap: 0 }
-    : { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, alignItems: 'start' }
 
   /* Applicable claim-status badges link to the Trust Centre without making certificate claims.
    * Match on stable claim keys (not display substrings) so a badge copy edit can't drop a row. */
@@ -275,9 +264,10 @@ export default function ProductDetailClient({
         </div>
       </div>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: sectionPad }}>
+      <div className="pdp-shell">
         <button
           onClick={() => router.push('/products')}
+          className="pdp-back"
           style={{
             background: 'none',
             border: 'none',
@@ -289,32 +279,21 @@ export default function ProductDetailClient({
             gap: 5,
             fontFamily: 'inherit',
             fontWeight: 500,
-            marginBottom: isMobile ? 16 : 28,
             padding: 0,
           }}
         >
           <ArrowLeft size={13} /> Back to Products
         </button>
 
-        <div style={gridStyle}>
-          <ProductMedia
-            product={p}
-            isMobile={isMobile}
-            paoMonths={compliance.pao}
-            certifications={prodCerts}
-          />
+        <div className="pdp-grid">
+          <ProductMedia product={p} paoMonths={compliance.pao} certifications={prodCerts} />
 
           {/* ── RIGHT: info ─────────────────────────────── */}
-          <motion.div
-            initial={{ opacity: 0, x: isMobile ? 0 : 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.45, delay: isMobile ? 0 : 0.08 }}
-          >
+          <div>
             <div
               style={{
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: '0.14em',
+                fontSize: 12,
+                fontWeight: 600,
                 color: C.goldText,
                 marginBottom: 10,
               }}
@@ -326,9 +305,9 @@ export default function ProductDetailClient({
             </div>
 
             <h1
+              className="pdp-title"
               style={{
                 fontFamily: FONT.serif,
-                fontSize: isMobile ? 'clamp(24px,7vw,34px)' : 'clamp(28px,3.5vw,42px)',
                 fontWeight: 400,
                 color: C.text,
                 lineHeight: 1.15,
@@ -369,11 +348,11 @@ export default function ProductDetailClient({
               style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}
             >
               <div style={infoCard}>
-                <div style={infoLabel}>KEY INGREDIENT</div>
+                <div style={infoLabel}>Key ingredient</div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{p.ingredient}</div>
               </div>
               <div style={infoCard}>
-                <div style={infoLabel}>IDEAL FOR</div>
+                <div style={infoLabel}>Ideal for</div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {(p.skin_types ?? []).map((s: string) => (
                     <span
@@ -381,7 +360,7 @@ export default function ProductDetailClient({
                       style={{
                         background: C.sagePale,
                         color: C.forest,
-                        fontSize: 11,
+                        fontSize: 12,
                         padding: '2px 8px',
                         borderRadius: 6,
                         fontWeight: 500,
@@ -405,7 +384,7 @@ export default function ProductDetailClient({
                     <span
                       style={{
                         fontFamily: FONT.serif,
-                        fontSize: isMobile ? 28 : 34,
+                        fontSize: 'clamp(28px, 2vw + 20px, 34px)',
                         fontWeight: 600,
                         color: C.text,
                       }}
@@ -422,15 +401,15 @@ export default function ProductDetailClient({
                     {discount !== null && (
                       <span
                         style={{
-                          fontSize: 11,
-                          fontWeight: 700,
+                          fontSize: 12,
+                          fontWeight: 600,
                           background: C.goldText,
                           color: 'white',
                           padding: '3px 10px',
                           borderRadius: 99,
                         }}
                       >
-                        {discount}% OFF
+                        {discount}% off
                       </span>
                     )}
                   </div>
@@ -444,7 +423,7 @@ export default function ProductDetailClient({
                     style={{
                       width: 'fit-content',
                       fontSize: 13,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       background: C.terraPale,
                       color: C.terra,
                       padding: '7px 12px',
@@ -535,14 +514,14 @@ export default function ProductDetailClient({
             <div
               style={{ marginTop: 20, padding: '12px 14px', borderTop: `1px solid ${C.border}` }}
             >
-              <p style={{ fontSize: 10, color: C.muted, lineHeight: 1.7, fontStyle: 'italic' }}>
+              <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.7 }}>
                 Cosmetic product information is provided for routine selection only. This product is
                 not intended to diagnose, treat, cure, or prevent any disease. Results vary by
                 individual skin type and usage. For external use only. Discontinue use if irritation
                 occurs and seek professional advice if symptoms persist.
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         <RoutineRecommendations
@@ -563,10 +542,8 @@ export default function ProductDetailClient({
 
 const infoCard = { background: '#F2EAE0', borderRadius: 12, padding: '14px 16px' }
 const infoLabel = {
-  fontSize: 9,
-  fontWeight: 700,
-  letterSpacing: '0.12em',
+  fontSize: 12,
+  fontWeight: 600,
   color: '#2D4A32',
   marginBottom: 6,
-  textTransform: 'uppercase',
 }

@@ -9,7 +9,8 @@
  *   4. Sensitivity level
  *   5. Budget
  *
- * Maps answers to VerdeBliss product set + offers 10% bundle discount.
+ * Maps answers to a VerdeBliss product set. No bundle discount: prices are
+ * server-authoritative and checkout applies none, so never show one here.
  */
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -17,6 +18,7 @@ import { Sparkles, ArrowRight, ArrowLeft, Check, ShoppingBag } from 'lucide-reac
 import { useProducts } from '@/hooks/useProducts'
 import { useCartStore } from '@/store/cartStore'
 import ProductCard from '@/components/ui/ProductCard'
+import { FREE_SHIPPING_THRESHOLD } from '@/constants/shipping'
 import { C, FONT } from '@/constants/theme'
 import type { Product } from '@/types'
 
@@ -206,7 +208,7 @@ export default function QuizClient() {
     const products = recommend(answers, catalog)
     const hasCurrentCatalogue = products.length > 0
     const subtotal = products.reduce((s, p) => s + p.price, 0)
-    const bundle = Math.round(subtotal * 0.9)
+    const allPriced = hasCurrentCatalogue && products.every((p) => p.price > 0)
 
     return (
       <div style={{ background: C.bg, minHeight: '100vh' }}>
@@ -219,14 +221,13 @@ export default function QuizClient() {
             <Sparkles size={36} color={C.goldText} style={{ margin: '0 auto 12px' }} />
             <div
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 color: C.goldText,
-                letterSpacing: '0.16em',
-                fontWeight: 700,
+                fontWeight: 600,
                 marginBottom: 8,
               }}
             >
-              YOUR PERSONAL ROUTINE
+              Your personal routine
             </div>
             <h1
               style={{
@@ -250,7 +251,7 @@ export default function QuizClient() {
               }}
             >
               Based on your {answers.concern?.toLowerCase()} concern and {answers.sensitivity}{' '}
-              sensitivity. Save 10% when you bundle the full routine.
+              sensitivity.
             </p>
           </motion.div>
 
@@ -273,10 +274,7 @@ export default function QuizClient() {
                   className="quiz-result-card"
                 >
                   <ProductCard product={p} />
-                  <p className="quiz-reason-pill">
-                    <span aria-hidden>✦ </span>
-                    {getRecommendationReason(p, answers)}
-                  </p>
+                  <p className="quiz-reason-pill">{getRecommendationReason(p, answers)}</p>
                 </motion.div>
               ))}
             </div>
@@ -309,66 +307,33 @@ export default function QuizClient() {
               color: 'white',
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                marginBottom: 6,
-              }}
-            >
-              <Sparkles size={16} color={C.goldPale} />
-              <span
-                style={{
-                  fontSize: 11,
-                  color: C.goldPale,
-                  letterSpacing: '0.14em',
-                  fontWeight: 700,
-                }}
-              >
-                BUNDLE & SAVE
-              </span>
-            </div>
             <h2 style={{ fontFamily: FONT.serif, fontSize: 26, fontWeight: 400, marginBottom: 12 }}>
-              Get your full ritual
+              Your full routine
             </h2>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'baseline',
-                justifyContent: 'center',
-                gap: 12,
-                marginBottom: 4,
-              }}
-            >
-              <span style={{ fontSize: 32, fontWeight: 700, fontFamily: FONT.serif }}>
-                ₹{bundle.toLocaleString()}
-              </span>
-              <span style={{ fontSize: 16, opacity: 0.6, textDecoration: 'line-through' }}>
-                ₹{subtotal.toLocaleString()}
-              </span>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: C.goldText,
-                  color: 'white',
-                  padding: '3px 10px',
-                  borderRadius: 99,
-                }}
-              >
-                SAVE 10%
-              </span>
-            </div>
-            <p style={{ fontSize: 12, opacity: 0.7, marginBottom: 20 }}>
-              Free shipping included · Earn {Math.floor(bundle / 20)} loyalty points
-            </p>
+            {allPriced ? (
+              <>
+                <div
+                  style={{ fontSize: 32, fontWeight: 600, fontFamily: FONT.serif, marginBottom: 4 }}
+                >
+                  ₹{subtotal.toLocaleString('en-IN')}
+                </div>
+                <p style={{ fontSize: 13, opacity: 0.85, marginBottom: 20 }}>
+                  {products.length} {products.length === 1 ? 'product' : 'products'}, inclusive of
+                  all taxes.
+                  {subtotal >= FREE_SHIPPING_THRESHOLD ? ' Free shipping.' : ''} Earn{' '}
+                  {Math.floor(subtotal / 20)} loyalty points.
+                </p>
+              </>
+            ) : (
+              <p style={{ fontSize: 14, opacity: 0.85, marginBottom: 20 }}>
+                Prices are temporarily unavailable. Please try again shortly.
+              </p>
+            )}
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
                 onClick={addBundleToCart}
-                disabled={!hasCurrentCatalogue}
+                disabled={!allPriced}
                 style={{
                   background: C.goldText,
                   color: 'white',
@@ -377,12 +342,12 @@ export default function QuizClient() {
                   padding: '13px 24px',
                   fontSize: 14,
                   fontWeight: 700,
-                  cursor: hasCurrentCatalogue ? 'pointer' : 'not-allowed',
+                  cursor: allPriced ? 'pointer' : 'not-allowed',
                   fontFamily: 'inherit',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  opacity: hasCurrentCatalogue ? 1 : 0.6,
+                  opacity: allPriced ? 1 : 0.6,
                 }}
               >
                 <ShoppingBag size={15} /> Add Routine to Cart

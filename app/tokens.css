@@ -1,0 +1,91 @@
+/* VerdeBliss design tokens: the redesign's single source for colour, type,
+ * space, shape and motion. Values are the brand palette already used across
+ * the site (constants/theme.ts and the @theme block in globals.css), restated
+ * in OKLCH under role names.
+ *
+ * Names deliberately avoid Tailwind v4's own theme variables (--text-sm,
+ * --text-lg, --ease-out, --spacing…): redefining those on :root would resize
+ * every `text-sm` / `ease-out` utility on the ~30 routes this pass does not
+ * touch. The legacy --color-* names in globals.css stay valid; new CSS reads
+ * these roles. */
+:root {
+  /* ── Colour: paper, ink, rules ─────────────────────────────── */
+  --color-paper: oklch(97.7% 0.007 81); /* #FAF7F2 page canvas */
+  --color-paper-2: oklch(94.1% 0.016 74); /* #F2EAE0 ivory well */
+  --color-paper-3: oklch(94.7% 0.029 90); /* #F5EDD8 gold-pale well */
+  --color-raised: oklch(98.6% 0.006 75); /* #FDFAF6 card surface */
+  --color-ink: oklch(24.4% 0.012 156); /* #1C221E */
+  --color-ink-2: oklch(37.9% 0.054 149); /* #2D4A32 forest, secondary ink */
+  --color-quiet: oklch(50.9% 0.051 130); /* #5C6C4D, 5.3:1 on paper */
+  --color-rule: oklch(89.4% 0.017 68); /* #E4DAD0 hairlines (decorative) */
+  --color-edge: oklch(60% 0.03 66); /* field and control edges, 3.7:1 on paper */
+
+  /* ── Colour: action and signals ────────────────────────────── */
+  --color-accent: oklch(37.9% 0.054 149); /* forest: the one filled action */
+  --color-accent-hover: oklch(29.9% 0.038 151);
+  --color-accent-ink: oklch(97.7% 0.007 81); /* 9.2:1 on accent */
+  --color-signal: oklch(49.1% 0.099 41); /* terracotta: wishlist, sale, alerts */
+  --color-signal-wash: oklch(95.2% 0.014 45); /* #F6EDE8 */
+  --color-gold: oklch(72.1% 0.08 81); /* decorative / large text only */
+  --color-gold-ink: oklch(48.8% 0.095 83); /* #7A5A0F, AA on paper */
+  --color-danger: oklch(46.5% 0.17 27); /* stock and price-unavailable flags */
+  --color-danger-ink: oklch(97.7% 0.007 81);
+
+  /* ── Colour: the forest band (a change of paper) ───────────── */
+  --color-band: oklch(29.9% 0.038 151); /* #1F3324 */
+  --color-band-2: oklch(34% 0.045 150);
+  --color-band-ink: oklch(97.7% 0.007 81);
+  --color-band-quiet: oklch(86.2% 0.023 128); /* 8.7:1 on band */
+  --color-band-rule: oklch(45% 0.04 150);
+  --color-band-gold: oklch(80.5% 0.085 83); /* 7.1:1 on band */
+
+  /* ── Type ──────────────────────────────────────────────────── */
+  --font-display: var(--font-serif), 'Cormorant Garamond', Georgia, serif;
+  --font-body: var(--font-sans), 'DM Sans', system-ui, sans-serif;
+  --text-display: clamp(2.75rem, 4.2vw + 1rem, 5.25rem);
+  --text-display-s: clamp(2.25rem, 3.4vw + 0.6rem, 3.75rem);
+  --text-section: clamp(2.1rem, 2.4vw + 1rem, 3.4rem);
+  --text-title: clamp(1.3rem, 0.7vw + 0.95rem, 1.65rem);
+  --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.3125rem);
+  --text-body: 1rem;
+  --text-label: 0.875rem;
+  --text-micro: 0.8125rem;
+  --tracking-display: -0.015em;
+
+  /* ── Space (4px base) ──────────────────────────────────────── */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --section-gap-s: clamp(72px, 8vw, 120px);
+  --section-gap: clamp(88px, 10vw, 144px);
+
+  /* ── Canvas ────────────────────────────────────────────────── */
+  --container: 1200px; /* matches .site-container (nav, footer, every page) */
+  --gutter: clamp(16px, 4vw, 64px);
+  --gap-columns: clamp(16px, 2.2vw, 32px);
+  --nav-height: 64px;
+
+  /* ── Shape ─────────────────────────────────────────────────── */
+  --radius-media: 6px;
+  --radius-control: 999px;
+  --radius-box: 10px;
+  --rule-hair: 1px;
+
+  /* ── Motion ────────────────────────────────────────────────── */
+  --motion-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  /* ── Layers ────────────────────────────────────────────────── */
+  --z-raised: 10;
+  --z-sticky-nav: 100;
+}

@@ -1,7 +1,11 @@
 export const TRUST_METRICS = {
-  heroProofs: ['INCI-first formulas', 'Published claim status', 'Verified reviews after purchase'],
+  heroProofs: [
+    'Full ingredient lists',
+    'Published claim status',
+    'Verified reviews after purchase',
+  ],
   collectionCopy:
-    'Every formula is presented with full ingredient disclosure, product-specific guidance, and review states that reflect approved purchases.',
+    'Every product page shows the full ingredient list, who the formula suits, and how to use it.',
   philosophyCopy:
     'VerdeBliss is built around named botanicals, full ingredient disclosure, and practical guidance that customers can inspect before they buy.',
   proofLinks: [
@@ -12,6 +16,6 @@ export const TRUST_METRICS = {
   reviewStandards: [
     'Verified reviews appear after purchase',
     'No unverified testimonials',
-    'Schema omits empty aggregate ratings',
+    'No star rating until there are real reviews',
   ],
 } as const

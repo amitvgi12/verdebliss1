@@ -13,7 +13,7 @@
  */
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MessageCircle, X, Send, LogIn, ShieldCheck } from 'lucide-react'
+import { Leaf, MessageCircle, X, Send, LogIn, ShieldCheck } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { C } from '@/constants/theme'
@@ -151,9 +151,9 @@ export default function ChatBot() {
   /* ── Welcome message depends on auth state ─────────────────────── */
   const welcomeMsg = useCallback(() => {
     if (user && profile?.full_name) {
-      return `Hello, ${profile.full_name.split(' ')[0]}! 🌿 I'm Verde. I can help with your orders, loyalty points, returns, or finding the perfect skincare. What do you need?`
+      return `Hello, ${profile.full_name.split(' ')[0]}! I'm Verde. I can help with your orders, loyalty points, returns, or finding the perfect skincare. What do you need?`
     }
-    return "Hello! I'm Verde, your botanical beauty advisor 🌿 How can I help you find your perfect skincare match today?"
+    return "Hello! I'm Verde, your botanical beauty advisor. How can I help you find your perfect skincare match today?"
   }, [user, profile])
 
   /* Reset messages when auth state changes */
@@ -461,7 +461,7 @@ export default function ChatBot() {
                         border: `1px solid ${C.border}`,
                       }}
                     >
-                      🌿
+                      <Leaf size={12} color={C.forest} aria-hidden />
                     </div>
                   )}
                   <div
@@ -498,7 +498,7 @@ export default function ChatBot() {
                       flexShrink: 0,
                     }}
                   >
-                    🌿
+                    <Leaf size={12} color={C.forest} aria-hidden />
                   </div>
                   <div
                     style={{

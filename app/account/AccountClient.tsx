@@ -294,7 +294,7 @@ function AuthForm({
               gap: 8,
             }}
           >
-            🌐 Continue with Google
+            Continue with Google
           </button>
         </form>
       </motion.div>
@@ -651,7 +651,7 @@ function Dashboard({
                 fontWeight: 400,
               }}
             >
-              Hello, {profile?.full_name?.split(' ')[0] ?? 'there'} 🌿
+              Hello, {profile?.full_name?.split(' ')[0] ?? 'there'}
             </h1>
             <p style={{ color: 'rgba(255,255,255,0.55)', margin: '8px 0 0', fontSize: 14 }}>
               Welcome back to your botanical sanctuary

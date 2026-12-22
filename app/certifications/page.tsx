@@ -233,7 +233,7 @@ export default function CertificationsPage() {
       </section>
 
       {/* What we publish when verified */}
-      <section className="editorial-section editorial-section--tint px-4">
+      <section className="editorial-section editorial-section--tint">
         <div className="site-container" style={{ maxWidth: 760 }}>
           <FadeIn>
             <header className="editorial-section-head">

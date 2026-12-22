@@ -16,20 +16,20 @@ const COVERAGE = [
     headline: 'Independent press coverage will appear here once published and verifiable.',
     date: 'Pre-launch',
     outletBg: '#2d4a32',
-    outletColor: '#bfa06a',
+    outletColor: '#f5edd8',
   },
   {
     outlet: 'Claims matrix',
-    headline: 'Certification and claim evidence is published in the Trust Centre.',
+    headline: 'The evidence status of every claim is published in our Trust Centre.',
     date: 'Updated live',
     outletBg: '#1c221e',
-    outletColor: '#7d9b76',
+    outletColor: '#eaf0e8',
   },
   {
     outlet: 'Media assets',
     headline: 'Product photography, logo assets, and founder notes are available on request.',
     date: 'Available',
-    outletBg: '#c07a5a',
+    outletBg: '#8f4b32',
     outletColor: '#fdfaf6',
   },
 ]
@@ -98,7 +98,7 @@ export default function PressPage() {
       </section>
 
       {/* Quick facts */}
-      <section className="editorial-section editorial-section--tint px-4">
+      <section className="editorial-section editorial-section--tint">
         <div className="site-container">
           <header className="editorial-section-head">
             <p className="label-eyebrow mb-2.5">QUICK FACTS</p>
@@ -121,7 +121,7 @@ export default function PressPage() {
       <section className="site-container editorial-section">
         <header className="editorial-section-head">
           <p className="label-eyebrow mb-2.5">COVERAGE STATUS</p>
-          <h2 className="h-section">Press materials without inflated proof.</h2>
+          <h2 className="h-section">What journalists can use today</h2>
         </header>
         <div className="press-coverage-grid">
           {COVERAGE.map((c) => (
@@ -132,17 +132,14 @@ export default function PressPage() {
                 </span>
                 <span
                   className="press-coverage-card__date"
-                  style={{ color: 'rgba(255,255,255,0.45)' }}
+                  style={{ color: 'rgba(255,255,255,0.85)' }}
                 >
                   {c.date}
                 </span>
               </div>
               <div className="press-coverage-card__body">
-                <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-terra">
-                  PRESS NOTE
-                </p>
                 <h3 className="font-serif text-base font-semibold leading-snug text-text">
-                  &ldquo;{c.headline}&rdquo;
+                  {c.headline}
                 </h3>
               </div>
             </article>

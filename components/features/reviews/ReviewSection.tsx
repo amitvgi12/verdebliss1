@@ -229,7 +229,6 @@ export default function ReviewSection({
                     fontSize: 12,
                     fontWeight: 600,
                     color: C.muted,
-                    letterSpacing: '0.04em',
                     display: 'block',
                     marginBottom: 8,
                   }}
@@ -266,7 +265,6 @@ export default function ReviewSection({
                     fontSize: 12,
                     fontWeight: 600,
                     color: C.muted,
-                    letterSpacing: '0.04em',
                     display: 'block',
                     marginBottom: 6,
                   }}
@@ -292,7 +290,7 @@ export default function ReviewSection({
                   }}
                 />
                 {errors.title && (
-                  <p style={{ fontSize: 11, color: C.terra, marginTop: 4 }}>{errors.title}</p>
+                  <p style={{ fontSize: 12, color: C.terra, marginTop: 4 }}>{errors.title}</p>
                 )}
               </div>
 
@@ -304,7 +302,6 @@ export default function ReviewSection({
                     fontSize: 12,
                     fontWeight: 600,
                     color: C.muted,
-                    letterSpacing: '0.04em',
                     display: 'block',
                     marginBottom: 6,
                   }}
@@ -332,11 +329,11 @@ export default function ReviewSection({
                   }}
                 />
                 {errors.body && (
-                  <p style={{ fontSize: 11, color: C.terra, marginTop: 4 }}>{errors.body}</p>
+                  <p style={{ fontSize: 12, color: C.terra, marginTop: 4 }}>{errors.body}</p>
                 )}
               </div>
 
-              <p style={{ fontSize: 11, color: C.muted, marginBottom: 14 }}>
+              <p style={{ fontSize: 12, color: C.muted, marginBottom: 14 }}>
                 Reviews are accepted only from eligible customers and moderated before publishing.
               </p>
 
@@ -370,8 +367,7 @@ export default function ReviewSection({
         <p style={{ color: C.muted, fontSize: 13, padding: '20px 0' }}>Loading reviews…</p>
       ) : reviews.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '32px 0', color: C.muted }}>
-          <div style={{ fontSize: 32, marginBottom: 8 }}>🌿</div>
-          <p style={{ fontSize: 14 }}>No reviews yet — be the first!</p>
+          <p style={{ fontSize: 14 }}>No reviews yet</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -403,7 +399,7 @@ export default function ReviewSection({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <ReviewSourceBadge review={r} />
-                  <span style={{ fontSize: 11, color: C.muted }}>
+                  <span style={{ fontSize: 12, color: C.muted }}>
                     {new Date(r.created_at).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -416,11 +412,11 @@ export default function ReviewSection({
                 {r.body ?? ''}
               </p>
               {r.source_disclosure && (
-                <p style={{ fontSize: 11, color: C.light, lineHeight: 1.5, margin: '0 0 8px' }}>
+                <p style={{ fontSize: 12, color: C.light, lineHeight: 1.5, margin: '0 0 8px' }}>
                   {r.source_disclosure}
                 </p>
               )}
-              <p style={{ fontSize: 11, color: C.light }}>
+              <p style={{ fontSize: 12, color: C.light }}>
                 — {r.profiles?.full_name ?? 'Customer'}
               </p>
             </div>
@@ -447,8 +443,8 @@ function ReviewSourceBadge({ review }: { review: ReviewRow }) {
   return (
     <span
       style={{
-        fontSize: 10,
-        fontWeight: 700,
+        fontSize: 12,
+        fontWeight: 600,
         color: config.color,
         background: config.background,
         padding: '2px 8px',

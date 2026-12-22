@@ -6,7 +6,17 @@ import globals from 'globals'
 
 export default [
   {
-    ignores: ['.next/**', 'node_modules/**', 'dist/**', 'coverage/**', 'next-env.d.ts'],
+    ignores: [
+      '.next/**',
+      'node_modules/**',
+      'dist/**',
+      'coverage/**',
+      'next-env.d.ts',
+      // Locally installed agent skills and design-review output, not app code
+      '.agents/**',
+      '.claude/**',
+      '.hallmark/**',
+    ],
   },
   js.configs.recommended,
   {
