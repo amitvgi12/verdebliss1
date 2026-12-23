@@ -43,15 +43,16 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     return pi === p.length ? score / p.length : 0
   }
 
+  const term = q.trim()
   const results: ProductSearchEntry[] =
-    q.length > 1
+    term.length > 1
       ? products
-          .filter((p) => fuzzy(`${p.name}${p.category ?? ''}${p.ingredient ?? ''}`, q) > 0.4)
+          .filter((p) => fuzzy(`${p.name}${p.category ?? ''}${p.ingredient ?? ''}`, term) > 0.4)
           .slice(0, 6)
       : []
 
-  const saveRecent = (term: string) => {
-    const updated = [term, ...recent.filter((r: string) => r !== term)].slice(0, 5)
+  const saveRecent = (entry: string) => {
+    const updated = [entry, ...recent.filter((r: string) => r !== entry)].slice(0, 5)
     setRecent(updated)
     if (typeof window !== 'undefined') {
       try {
@@ -69,8 +70,8 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     router.push(productPath(product))
   }
 
-  const goToSearchResults = (term: string) => {
-    const normalizedTerm = term.trim()
+  const goToSearchResults = (raw: string) => {
+    const normalizedTerm = raw.trim()
     if (!normalizedTerm) return
     saveRecent(normalizedTerm)
     setQ('')
@@ -96,7 +97,10 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     setCursor(-1)
   }, [q])
 
-  const noMatches = q.trim().length > 1 && results.length === 0
+  // "No quick match" is all this can claim: the index holds names, categories and
+  // ingredients, while /products?q= also searches descriptions, badges and skin
+  // types. So the empty state offers that search instead of saying none exist.
+  const noMatches = term.length > 1 && results.length === 0
   const showDropdown =
     focused && (results.length > 0 || noMatches || (q.length === 0 && recent.length > 0))
 
@@ -213,13 +217,36 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
               {results.length > 0
                 ? `${results.length} results found`
                 : noMatches
-                  ? 'No products found'
+                  ? 'No quick matches. Press Enter to search all products.'
                   : ''}
             </div>
             {noMatches && (
-              <p style={{ padding: '12px 16px', fontSize: 13, lineHeight: 1.5, color: C.muted }}>
-                No products match “{q.trim()}”. Try an ingredient, such as bakuchiol or turmeric.
-              </p>
+              <button
+                type="button"
+                onClick={() => goToSearchResults(term)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 16px',
+                  border: 'none',
+                  background: '#FDFAF6',
+                  textAlign: 'left',
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                  color: C.text,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
+                onMouseLeave={(e) => (e.currentTarget.style.background = '#FDFAF6')}
+              >
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                  Search all products for “{term}”
+                </span>
+                <ArrowRight size={12} color={C.muted} aria-hidden style={{ flexShrink: 0 }} />
+              </button>
             )}
             {results.length > 0 && (
               <>

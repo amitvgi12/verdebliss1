@@ -100,8 +100,9 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
             </span>
           </Link>
 
-          {/* Desktop nav links — md+ only via Tailwind, CSS-driven (no JS hydration mismatch) */}
-          <div className="hidden flex-shrink-0 gap-5 md:flex lg:mx-5!">
+          {/* Desktop nav links — lg+ only: at md the six links left the search
+              field about 118px. CSS-driven (no JS hydration mismatch) */}
+          <div className="hidden flex-shrink-0 gap-5 lg:mx-5! lg:flex">
             {LINKS.map(({ path, label }) => {
               const active = isActive(path)
               return (
@@ -123,11 +124,11 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
           </div>
 
           {/* Desktop search */}
-          <div className="hidden min-w-0 flex-1 md:block">
+          <div className="hidden min-w-0 flex-1 lg:block">
             <SearchBar products={products} />
           </div>
           {/* Mobile spacer */}
-          <div className="flex-1 md:hidden" />
+          <div className="flex-1 lg:hidden" />
 
           {/* Icon row */}
           <div className="flex flex-shrink-0 items-center gap-2.5 max-[360px]:gap-0 md:gap-3">
@@ -139,7 +140,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
                 closeMobileMenu()
               }}
               aria-label="Search"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent md:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent lg:hidden"
             >
               <Search size={18} className="text-text" />
             </button>
@@ -187,7 +188,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
               popoverTarget="mobile-navigation-menu"
               popoverTargetAction="toggle"
               data-testid="mobile-menu-toggle"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent md:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent lg:hidden"
             >
               {menuOpen ? (
                 <X size={18} className="text-text" />
@@ -198,14 +199,15 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
           </div>
         </div>
 
-        {/* Mobile search drawer */}
+        {/* Mobile search drawer. Never overflow-hidden (so no height animation):
+            the suggestions hang below the field and would be clipped away. */}
         <AnimatePresence>
           {searchOpen && (
             <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden border-t border-border md:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="border-t border-border lg:hidden"
             >
               <div className="px-4 py-2.5">
                 <SearchBar products={products} />
@@ -227,7 +229,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
         aria-modal="true"
         aria-label="Navigation menu"
         data-testid="mobile-navigation-menu"
-        className="nav-menu md:hidden"
+        className="nav-menu lg:hidden"
       >
         <div className="nav-menu__head">
           <p className="nav-menu__title">Explore VerdeBliss</p>
