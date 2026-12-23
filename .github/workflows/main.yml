@@ -114,7 +114,9 @@ jobs:
 
   accessibility:
     name: Accessibility (axe + Playwright)
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.60 has no Chromium build for Ubuntu 26.04, which
+    # ubuntu-latest now resolves to. Unpin after upgrading Playwright.
+    runs-on: ubuntu-24.04
     needs: [build]
     steps:
       - uses: actions/checkout@v6
@@ -137,7 +139,9 @@ jobs:
 
   e2e:
     name: E2E (Playwright)
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.60 has no Chromium build for Ubuntu 26.04, which
+    # ubuntu-latest now resolves to. Unpin after upgrading Playwright.
+    runs-on: ubuntu-24.04
     needs: [build]
     steps:
       - uses: actions/checkout@v6

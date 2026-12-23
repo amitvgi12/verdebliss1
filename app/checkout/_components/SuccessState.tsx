@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { CheckCircle2 } from 'lucide-react'
+import { Award, CheckCircle2 } from 'lucide-react'
 import type { CheckoutForm } from '../checkout-types'
 
 interface SuccessStateProps {
@@ -89,9 +89,7 @@ export default function SuccessState({
           </div>
 
           <div className="checkout-success-points">
-            <span className="text-xl" aria-hidden>
-              🏆
-            </span>
+            <Award size={18} aria-hidden className="flex-shrink-0 text-olive" />
             <span className="text-[13px] font-medium text-olive">
               <strong>{pointsToEarn} loyalty points</strong> will be credited after successful
               payment verification.

@@ -539,7 +539,7 @@ export default function InvoiceClient({ orderId }: { orderId: string }) {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: '#2D4A32' }}>
-                Thank you for your order ✦
+                Thank you for your order
               </div>
               <div style={{ fontSize: 11, color: '#A8BAA9', marginTop: 2 }}>
                 Questions? {BUSINESS_COMPLIANCE.emails.support}

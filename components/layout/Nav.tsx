@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  ArrowRight,
   BookOpen,
   CircleHelp,
   Home,
@@ -72,8 +71,8 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] border-b border-border bg-bg/95 px-4 backdrop-blur-md">
-        <div className="site-container flex h-[52px] items-center gap-2 sm:gap-3">
+      <nav className="sticky top-0 z-[100] border-b border-border bg-bg/95 backdrop-blur-md">
+        <div className="site-container flex h-[64px] items-center gap-2 sm:gap-3">
           {/* Logo */}
           {/* Accessible name must contain the visible label text (WCAG 2.5.3
               Label in Name) — voice-control users say what they see. */}
@@ -94,17 +93,16 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
               />
             </span>
             <span className="min-w-0 leading-none">
-              <span className="block font-serif text-[14px] font-semibold tracking-[0.01em] sm:text-[16px]">
+              <span className="block font-serif text-[19px] font-semibold leading-none max-[360px]:text-[16px] sm:text-[21px]">
                 VerdeBliss
               </span>
-              <span className="mt-0.5 block text-[6px] font-bold uppercase tracking-[0.14em] text-muted max-[360px]:hidden sm:text-[7px]">
-                Cosmetics
-              </span>
+              <span className="nav-wordmark-sub max-[360px]:hidden">Cosmetics</span>
             </span>
           </Link>
 
-          {/* Desktop nav links — md+ only via Tailwind, CSS-driven (no JS hydration mismatch) */}
-          <div className="ml-1 hidden flex-shrink-0 gap-5 md:flex">
+          {/* Desktop nav links — lg+ only: at md the six links left the search
+              field about 118px. CSS-driven (no JS hydration mismatch) */}
+          <div className="hidden flex-shrink-0 gap-5 lg:mx-5! lg:flex">
             {LINKS.map(({ path, label }) => {
               const active = isActive(path)
               return (
@@ -113,7 +111,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
                   href={path}
                   aria-current={active ? 'page' : undefined}
                   onClick={closeMenus}
-                  className={`whitespace-nowrap py-1 text-[13px] transition ${
+                  className={`whitespace-nowrap py-1 text-[14px] transition-colors ${
                     active
                       ? 'border-b-2 border-gold font-semibold text-forest'
                       : 'border-b-2 border-transparent font-normal text-muted hover:text-forest'
@@ -126,14 +124,14 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
           </div>
 
           {/* Desktop search */}
-          <div className="hidden min-w-0 flex-1 md:block">
+          <div className="hidden min-w-0 flex-1 lg:block">
             <SearchBar products={products} />
           </div>
           {/* Mobile spacer */}
-          <div className="flex-1 md:hidden" />
+          <div className="flex-1 lg:hidden" />
 
           {/* Icon row */}
-          <div className="flex flex-shrink-0 items-center gap-2.5 max-[360px]:gap-2 md:gap-3">
+          <div className="flex flex-shrink-0 items-center gap-2.5 max-[360px]:gap-0 md:gap-3">
             {/* Mobile-only search toggle */}
             <button
               type="button"
@@ -142,7 +140,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
                 closeMobileMenu()
               }}
               aria-label="Search"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent md:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent lg:hidden"
             >
               <Search size={18} className="text-text" />
             </button>
@@ -190,7 +188,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
               popoverTarget="mobile-navigation-menu"
               popoverTargetAction="toggle"
               data-testid="mobile-menu-toggle"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent md:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent lg:hidden"
             >
               {menuOpen ? (
                 <X size={18} className="text-text" />
@@ -201,14 +199,15 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
           </div>
         </div>
 
-        {/* Mobile search drawer */}
+        {/* Mobile search drawer. Never overflow-hidden (so no height animation):
+            the suggestions hang below the field and would be clipped away. */}
         <AnimatePresence>
           {searchOpen && (
             <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden border-t border-border md:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="border-t border-border lg:hidden"
             >
               <div className="px-4 py-2.5">
                 <SearchBar products={products} />
@@ -218,7 +217,10 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
         </AnimatePresence>
       </nav>
 
-      {/* Mobile menu */}
+      {/* Mobile menu: a solid paper panel (the glass treatment it replaced
+          fought the brand's paper surfaces and dropped text contrast). Spacing
+          lives in the nav-menu classes in globals.css because the un-layered
+          global reset zeroes Tailwind's layered p-/m- utilities. */}
       <aside
         ref={menuRef}
         id="mobile-navigation-menu"
@@ -227,28 +229,10 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
         aria-modal="true"
         aria-label="Navigation menu"
         data-testid="mobile-navigation-menu"
-        style={{ padding: 10 }}
-        className="fixed left-auto right-4 top-[68px] z-[99] m-0 w-[84vw] max-w-[300px] max-h-[calc(100dvh-88px)] overflow-y-auto rounded-[26px] border border-white/25 bg-white/12 shadow-[0_20px_60px_rgba(20,30,22,0.38)] backdrop-blur-2xl md:hidden"
+        className="nav-menu lg:hidden"
       >
-        {/* Padding/margins are set inline because the global `*{padding:0;margin:0}`
-            reset is un-layered and overrides Tailwind's layered p-/m- utilities, so
-            px-5/py-4/mb-3/mt-2 collapse to 0 and the eyebrow clips against the top. */}
-        <div
-          style={{ padding: '12px 16px', marginBottom: 10 }}
-          className="flex items-start justify-between rounded-[18px] bg-[#2a5638] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-        >
-          <div>
-            {/* Gold stays AA (~4.5:1) on this only-slightly-lighter pill (#2a5638). */}
-            <p className="text-[10px] font-black uppercase leading-none tracking-[0.2em] text-[#d7b978]">
-              Pages
-            </p>
-            <p
-              style={{ marginTop: 5 }}
-              className="text-[15px] font-semibold leading-tight text-[#fffaf4]"
-            >
-              Explore VerdeBliss
-            </p>
-          </div>
+        <div className="nav-menu__head">
+          <p className="nav-menu__title">Explore VerdeBliss</p>
           {/* Explicit close button — keyboard users can close without navigating */}
           <button
             type="button"
@@ -256,45 +240,29 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
             popoverTarget="mobile-navigation-menu"
             popoverTargetAction="hide"
             aria-label="Close navigation menu"
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/70 hover:bg-white/20"
+            className="nav-menu__close"
           >
-            <X size={14} />
+            <X size={18} />
           </button>
         </div>
-        <div className="grid gap-2">
+        <ul className="nav-menu__list">
           {LINKS.map(({ path, label, icon: Icon }) => {
             const active = isActive(path)
             return (
-              <Link
-                key={path}
-                href={path}
-                aria-current={active ? 'page' : undefined}
-                onClick={closeMenus}
-                style={{ padding: '7px 12px' }}
-                className={`group flex w-full items-center gap-2.5 rounded-2xl border text-left text-[13px] backdrop-blur-md transition ${
-                  active
-                    ? 'border-[#2a5638] bg-[#2a5638] font-semibold text-[#fffaf4] shadow-sm'
-                    : 'border-white/55 bg-[#fdf7ef]/80 font-semibold text-text hover:border-sage hover:bg-sagePale/90 hover:text-forest'
-                }`}
-              >
-                <span
-                  className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${
-                    active ? 'bg-white/20 text-[#fffaf4]' : 'bg-sagePale text-forest'
-                  }`}
+              <li key={path}>
+                <Link
+                  href={path}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={closeMenus}
+                  className="nav-menu__link"
                 >
-                  <Icon size={15} />
-                </span>
-                <span className={`flex-1 ${active ? 'text-[#fffaf4]' : 'text-text'}`}>{label}</span>
-                <ArrowRight
-                  size={13}
-                  className={
-                    active ? 'text-[#fffaf4] opacity-85' : 'text-muted group-hover:text-forest'
-                  }
-                />
-              </Link>
+                  <Icon size={18} aria-hidden />
+                  <span>{label}</span>
+                </Link>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </aside>
     </>
   )

@@ -62,7 +62,7 @@ export default function LoyaltyPanel({ profile }: LoyaltyPanelProps) {
             letterSpacing: '0.04em',
           }}
         >
-          {tier.emoji} {tier.name}
+          {tier.name}
         </div>
       </div>
 

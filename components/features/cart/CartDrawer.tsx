@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Plus, Minus, Award } from 'lucide-react'
+import { X, Plus, Minus, Award, ShoppingBag } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { FREE_SHIPPING_THRESHOLD } from '@/constants/shipping'
 import { useCartStore, selectItemCount } from '@/store/cartStore'
@@ -211,7 +211,13 @@ export default function CartDrawer() {
             <div style={{ flex: 1, overflowY: 'auto', padding: '16px 28px' }}>
               {items.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '72px 0' }}>
-                  <div style={{ fontSize: 52, marginBottom: 12 }}>🛍️</div>
+                  <ShoppingBag
+                    size={32}
+                    strokeWidth={1.5}
+                    color={C.muted}
+                    aria-hidden
+                    style={{ margin: '0 auto 12px' }}
+                  />
                   <div
                     style={{
                       fontSize: 20,

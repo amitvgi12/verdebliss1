@@ -24,7 +24,7 @@ flowchart TB
         end
 
         subgraph API["API Routes"]
-            Pay["/api/checkout/create-order\n/api/checkout/verify-razorpay\n/api/checkout/cod\n/api/webhooks/razorpay"]
+            Pay["/api/checkout/create-razorpay-order\n/api/checkout/verify-razorpay\n/api/checkout/cod\n/api/webhooks/razorpay"]
             Svc["/api/reviews · /api/refunds/*\n/api/newsletter · /newsletter/confirm\n/api/contact"]
             Ops["/api/revalidate · /api/version\n/api/cron/reconciliation-alert"]
         end
@@ -55,7 +55,7 @@ flowchart TB
 - Raw-body Razorpay webhook verification; atomic order finalisation via `public.finalize_commerce_order(...)`.
 - Inventory and loyalty updates run inside the database transaction.
 - Redis/KV-first API rate limiting with Supabase durable fallback and per-identity (user/email/cart) second bucket.
-- Per-request CSP nonce in `proxy.ts` with `strict-dynamic`; no `unsafe-inline` in `script-src`.
+- Route-aware CSP in `proxy.ts`: dynamic routes get a per-request nonce with `strict-dynamic`; static/ISR routes cannot carry a nonce and use `unsafe-inline` for scripts.
 - Optional Cloudflare origin gate: `CF_ORIGIN_SECRET` checked against
   Cloudflare's `x-vb-origin-secret` request header on protected `/api/*`
   routes; set `CF_ORIGIN_GATE_REQUIRED=true` to fail closed in production (see
@@ -141,9 +141,18 @@ LAUNCH_MODE=                # Set true in production before live orders; arms la
 
 ```bash
 npm ci
-cp .env.example .env.local
 npm run dev
 ```
+
+Requires Node 24, the version CI uses. This runs without any configuration, on the
+static catalogue: every page renders, but prices, cart, sign-in and payments are off.
+
+To turn those on, run `cp .env.example .env.local` and fill in the keys you have.
+Leave the rest empty; placeholder values count as configured and break the catalogue.
+
+Checks that work without configuration: `npm run lint`, `npm run typecheck`,
+`npm test`, `npm run test:a11y` and `npm run test:e2e`. `npm run build`, and so
+`npm run verify`, also needs verified legal details (see `NEXT_PUBLIC_VERDEBLISS_*`).
 
 ## Database setup
 

@@ -189,8 +189,9 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                 tabIndex={-1}
                 className="pointer-events-auto flex max-h-[min(62vh,680px)] w-full max-w-full flex-col overflow-hidden rounded-t-2xl border border-[#E2D6C8] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.18)] focus:outline-none sm:max-h-[min(88vh,680px)] sm:max-w-[480px] sm:rounded-2xl"
               >
+                {/* `!` utilities: the un-layered global reset zeroes plain p-/m- ones */}
                 {/* Header */}
-                <div className="relative flex flex-shrink-0 items-start gap-3 border-b border-[#EDE5DA] px-6 pb-4 pt-5">
+                <div className="relative flex flex-shrink-0 items-start gap-3 border-b border-[#EDE5DA] px-6! pb-4! pt-5!">
                   <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-2xl bg-[linear-gradient(90deg,#C8A464,#7D9B76,#2D4A32)]" />
                   <button
                     type="button"
@@ -209,7 +210,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                     </h2>
                     <p
                       id="cookie-preferences-description"
-                      className="mt-1.5 text-[13px] leading-[1.6] text-[#666]"
+                      className="mt-1.5! text-[13px] leading-[1.6] text-[#666]"
                     >
                       This site uses cookies and similar technologies to improve your experience.{' '}
                       <button
@@ -231,7 +232,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
 
                     return (
                       <div key={cat.id} className="border-b border-[#F0EAE0] last:border-b-0">
-                        <div className="flex w-full items-center gap-3 px-6 transition hover:bg-[#FAFAF8]">
+                        <div className="flex w-full items-center gap-3 px-6! transition hover:bg-[#FAFAF8]">
                           <span id={`cookie-category-${cat.id}-description`} className="sr-only">
                             {cat.description}
                           </span>
@@ -242,7 +243,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                             onClick={() => setOpenCategory(isOpen ? null : cat.id)}
                             aria-expanded={isOpen}
                             aria-controls={`cookie-category-${cat.id}`}
-                            className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-3 border-none bg-transparent py-3.5 pl-0 pr-0 text-left"
+                            className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-3 border-none bg-transparent py-3.5! text-left"
                           >
                             <ChevronRight
                               size={15}
@@ -254,7 +255,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                             </span>
                           </button>
                           {cat.locked ? (
-                            <span className="flex-shrink-0 rounded-full border border-[#2D4A32]/20 bg-[#EEF4EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#2D4A32]">
+                            <span className="flex-shrink-0 rounded-full border border-[#2D4A32]/20 bg-[#EEF4EC] px-2.5! py-0.5! text-[11px] font-semibold text-[#2D4A32]">
                               Always on
                             </span>
                           ) : (
@@ -270,7 +271,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                               />
                               <span
                                 aria-hidden="true"
-                                className="absolute inset-0 rounded-full bg-[#CCC] transition-colors duration-200 peer-checked:bg-[#2D4A32] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2D4A32]"
+                                className="absolute inset-0 rounded-full bg-[#8d7d6e] transition-colors duration-200 peer-checked:bg-[#2D4A32] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#2D4A32]"
                               />
                               <span
                                 aria-hidden="true"
@@ -290,7 +291,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                               transition={{ duration: 0.2, ease: 'easeInOut' }}
                               className="overflow-hidden"
                             >
-                              <p className="px-6 pb-4 pt-0 text-[12.5px] leading-[1.65] text-[#666]">
+                              <p className="px-6! pb-4! text-[12.5px] leading-[1.65] text-[#666]">
                                 {cat.description}
                               </p>
                             </motion.div>
@@ -302,26 +303,26 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
                 </div>
 
                 {/* Footer buttons */}
-                <div className="flex-shrink-0 border-t border-[#EDE5DA] bg-[#FAFAF8] px-6 py-4">
+                <div className="flex-shrink-0 border-t border-[#EDE5DA] bg-[#FAFAF8] px-6! py-4!">
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={decline}
-                      className="h-10 cursor-pointer rounded-lg border border-[#D8CDBF] bg-white text-[13px] font-semibold text-[#666] transition hover:border-[#999] hover:text-[#333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
+                      className="h-11 cursor-pointer whitespace-nowrap rounded-lg text-[13px]! border border-[#D8CDBF] bg-white text-[13px] font-semibold text-[#666] transition hover:border-[#999] hover:text-[#333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
                     >
                       Reject
                     </button>
                     <button
                       type="button"
                       onClick={acceptSelected}
-                      className="h-10 cursor-pointer rounded-lg border border-[#2D4A32]/30 bg-[#EEF4EC] text-[13px] font-semibold text-[#2D4A32] transition hover:border-[#2D4A32] hover:bg-[#DDE9DA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
+                      className="h-11 cursor-pointer whitespace-nowrap rounded-lg text-[13px]! border border-[#2D4A32]/30 bg-[#EEF4EC] text-[13px] font-semibold text-[#2D4A32] transition hover:border-[#2D4A32] hover:bg-[#DDE9DA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
                     >
-                      Save & accept
+                      Save my choices
                     </button>
                     <button
                       type="button"
                       onClick={acceptAll}
-                      className="h-10 cursor-pointer rounded-lg bg-[#2D4A32] text-[13px] font-semibold text-white transition hover:bg-[#203927] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
+                      className="h-11 cursor-pointer whitespace-nowrap rounded-lg text-[13px]! bg-[#2D4A32] text-[13px] font-semibold text-white transition hover:bg-[#203927] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2D4A32]"
                     >
                       Accept all
                     </button>

@@ -1,5 +1,6 @@
 'use client'
-/**
+
+import Link from 'next/link' /**
  * Contact.jsx — Contact & support page
  * Route: /contact
  */
@@ -96,7 +97,7 @@ export default function ContactClient() {
       {/* Hero */}
       <section className="editorial-hero">
         <motion.div
-          initial={{ opacity: 0, y: 22 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="editorial-hero__inner"
@@ -117,7 +118,7 @@ export default function ContactClient() {
             {CONTACT_CHANNELS.map(({ Icon, ...ch }, index) => (
               <motion.article
                 key={ch.title}
-                initial={{ opacity: 0, y: 14 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.06, duration: 0.35 }}
                 className="contact-channel soft-card soft-card-hover"
@@ -229,8 +230,12 @@ export default function ContactClient() {
                 >
                   {loading ? 'Sending…' : 'Send Message'}
                 </motion.button>
-                <div className="text-center text-[11px] text-muted">
-                  We never share your data with third parties.
+                <div className="text-center text-[12px] text-muted">
+                  We use your details only to answer your message. See our{' '}
+                  <Link href="/privacy-policy" className="text-forest underline">
+                    privacy policy
+                  </Link>
+                  .
                 </div>
               </div>
             </div>

@@ -33,8 +33,8 @@ export default function PAOSymbol({ months }: { months: number | string }) {
         />
       </svg>
       <div>
-        <div className="text-[11px] font-semibold text-text">Period After Opening</div>
-        <div className="text-[11px] text-muted">Use within {months} months of opening</div>
+        <div className="text-[12px] font-semibold text-text">Period After Opening</div>
+        <div className="text-[12px] text-muted">Use within {months} months of opening</div>
       </div>
     </div>
   )

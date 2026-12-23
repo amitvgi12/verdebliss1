@@ -1,6 +1,6 @@
 import Image from 'next/image'
 
-const IMAGE_MAP: Record<string, string> = {
+export const INGREDIENT_IMAGES: Record<string, string> = {
   Bakuchiol: '/images/ingredients/bakuchiol.webp',
   'Rose Hip': '/images/ingredients/rose_hip.webp',
   'Green Tea': '/images/ingredients/greentealeaves.webp',
@@ -31,7 +31,7 @@ export default function IngredientCard({
   description?: string
   imageHeight?: number
 }) {
-  const src = IMAGE_MAP[ingredient]
+  const src = INGREDIENT_IMAGES[ingredient]
   const bg = BG_MAP[ingredient] ?? '#EAF0E8' /* sagePale */
 
   return (
@@ -49,10 +49,7 @@ export default function IngredientCard({
             className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.06]"
           />
         ) : (
-          <div className="text-center opacity-50">
-            <div className="mb-1.5 text-5xl">🌿</div>
-            <div className="text-[11px] text-muted">Image coming soon</div>
-          </div>
+          <div className="text-center text-[13px] text-muted">Image coming soon</div>
         )}
       </div>
 

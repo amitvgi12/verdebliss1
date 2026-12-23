@@ -2,11 +2,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Leaf, ShieldCheck, Truck } from 'lucide-react'
 import ProductCard from '@/components/ui/ProductCard'
-import IngredientCard from '@/components/ui/IngredientCard'
+import { INGREDIENT_IMAGES } from '@/components/ui/IngredientCard'
 import NewsletterForm from '@/components/features/newsletter/NewsletterForm'
 import FadeIn from '@/components/ui/FadeIn'
 import { getProductsServer } from '@/lib/products-server'
 import { TRUST_METRICS } from '@/constants/trust'
+import { FREE_SHIPPING_THRESHOLD } from '@/constants/shipping'
+import { COD_MAX_TOTAL } from '@/constants/checkout'
 import { InlineStructuredData } from '@/lib/structured-data'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/site-schema'
 import { featuredItemListJsonLd } from '@/lib/seo'
@@ -58,40 +60,47 @@ const INGREDIENTS = [
 const TRUST_CARDS = [
   {
     icon: ShieldCheck,
-    title: 'INCI-first product pages',
-    copy: 'Every product page prioritises full ingredient disclosure, safety notes, PAO guidance, and patch-test advice.',
+    title: 'The full list, on every product',
+    copy: 'Each product page carries the complete INCI list, safety notes, patch-test advice, and how long it keeps after opening.',
   },
   {
     icon: Leaf,
-    title: 'Botanical luxury, not vague clean beauty',
-    copy: 'Formulas are positioned around named actives and skin concerns instead of generic natural claims.',
+    title: 'Named actives, not vague promises',
+    copy: 'Every formula is built around a named ingredient and the skin types it suits, never a loose “natural” label.',
   },
   {
     icon: Truck,
-    title: 'India-ready commerce rules',
-    copy: 'Free shipping threshold, COD caps, server-side cart validation, and verified payment flow are built in.',
+    title: 'Clear delivery and payment',
+    copy: `Free shipping above ₹${FREE_SHIPPING_THRESHOLD}. Pay online, or by cash on delivery up to ₹${COD_MAX_TOTAL.toLocaleString('en-IN')}.`,
   },
 ]
 
 const ROUTINES = [
   {
-    eyebrow: 'AM RITUAL',
-    title: 'Cleanse · Treat · Protect',
+    label: 'AM ritual',
+    title: 'Cleanse, treat, protect',
     copy: 'Turmeric cleanser, niacinamide support, and mineral SPF for pollution-heavy Indian mornings.',
     href: '/products?cat=SPF',
   },
   {
-    eyebrow: 'PM RITUAL',
-    title: 'Repair · Replenish · Seal',
+    label: 'PM ritual',
+    title: 'Repair, replenish, seal',
     copy: 'Bakuchiol renewal layered with rose hip or shea butter for a calmer overnight routine.',
     href: '/products?cat=Serum',
   },
   {
-    eyebrow: 'SENSITIVE SKIN',
+    label: 'Sensitive skin',
     title: 'Calm barrier routine',
     copy: 'Low-friction textures, transparent allergens, and patch-test guidance before active use.',
     href: '/products?skin=Sensitive',
   },
+]
+
+const PRINCIPLES = [
+  { value: 'INCI', label: 'Full disclosure' },
+  { value: 'Published', label: 'Evidence status for each claim' },
+  { value: '14 days', label: 'Return window' },
+  { value: 'Verified', label: 'Review standard' },
 ]
 
 export default async function Home() {
@@ -99,231 +108,145 @@ export default async function Home() {
   const featured = products.slice(0, 4)
 
   return (
-    <div className="bg-bg">
+    <div className="home">
       {/* Inline JSON-LD (data block needs no nonce on this ISR route). Declares
           the Organization + WebSite once on the homepage and lists featured PDPs. */}
       <InlineStructuredData
         data={[organizationJsonLd(), websiteJsonLd(), featuredItemListJsonLd(featured)]}
       />
-      <section className="premium-hero px-4">
-        <div className="site-container premium-hero__grid">
-          <div className="premium-hero__copy">
-            <p className="premium-kicker" style={{ fontSize: '0.62rem', letterSpacing: '0.18em' }}>
-              INCI-FIRST BOTANICAL SKINCARE
-            </p>
-            <h1 className="premium-hero__title">
-              Pure.
-              <br />
-              <em>Botanical.</em>
-              <br />
-              Radiant.
-            </h1>
-            <p className="premium-hero__text">
-              Luxury skincare rooted in nature. Formulated with transparent botanical ingredients.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/products" className="btn-terra premium-cta">
-                Shop the Collection <ArrowRight size={15} />
-              </Link>
-              <Link href="/quiz" className="premium-ghost-cta">
-                Take Skin Quiz <ArrowRight size={15} />
-              </Link>
-            </div>
-            <ul className="premium-hero__proofs" aria-label="Trust highlights">
-              {TRUST_METRICS.heroProofs.map((proof) => (
-                <li key={proof}>{proof}</li>
-              ))}
-            </ul>
-          </div>
 
-          <div className="premium-hero__visual" aria-label="Featured VerdeBliss product editorial">
-            <div className="premium-hero__product">
-              {/* LCP element: optimized (AVIF/WebP, right-sized srcset) and
-                  fetchpriority=high so the preload wins bandwidth on mobile.
-                  Keep this the ONLY priority image in the initial viewport —
-                  a second image preload measurably delays LCP on 4G. */}
-              <Image
-                src="/images/products/serum.webp"
-                alt="VerdeBliss Bakuchiol Renewal Serum — glass dropper bottle with plant-derived bakuchiol retinol alternative"
-                width={599}
-                height={900}
-                priority
-                fetchPriority="high"
-                sizes="(max-width: 768px) 80vw, 480px"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="premium-float premium-float--left">
-              <span>Bakuchiol Serum</span>
-              <strong>Full INCI listed</strong>
-            </div>
-            <div className="premium-float premium-float--right">
-              <span>Mineral Sun Shield</span>
-              <strong>Mineral UV filter</strong>
-            </div>
+      {/* ── Hero: the serum on its forest plinth, the promise beside it ── */}
+      <section className="home-hero" aria-labelledby="home-hero-title">
+        <div className="home-hero__copy">
+          <h1 id="home-hero-title" className="home-hero__title">
+            Read every ingredient before you buy.
+          </h1>
+          <p className="home-hero__lede">
+            Botanical skincare from India, with the full INCI list on every product page.
+          </p>
+          <div className="home-hero__actions">
+            <Link href="/products" className="home-btn home-btn--primary">
+              Shop the Collection
+            </Link>
+            <Link href="/quiz" className="home-btn home-btn--quiet">
+              Take Skin Quiz
+            </Link>
           </div>
         </div>
+
+        <figure className="home-hero__stage">
+          {/* LCP element: optimized (AVIF/WebP, right-sized srcset) and
+              fetchpriority=high so the preload wins bandwidth on mobile.
+              Keep this the ONLY priority image in the initial viewport —
+              a second image preload measurably delays LCP on 4G. */}
+          <div className="home-hero__photo">
+            <Image
+              src="/images/products/serum.webp"
+              alt="VerdeBliss Bakuchiol Renewal Serum — glass dropper bottle with plant-derived bakuchiol retinol alternative"
+              width={599}
+              height={900}
+              loading="eager"
+              fetchPriority="high"
+              sizes="(max-width: 960px) 70vw, 420px"
+            />
+          </div>
+          <figcaption className="home-hero__caption">
+            <Link href="/products/bakuchiol-renewal-serum">Bakuchiol Renewal Serum</Link>
+            <span>Full INCI listed</span>
+          </figcaption>
+        </figure>
       </section>
 
-      <section className="site-container home-collection-section page-section">
-        {/* No FadeIn on the heading — it can be in the initial viewport on taller
-            screens and starting at opacity:0 would delay the LCP measurement. */}
-        <div className="premium-section-head">
-          <h2 className="vb-collection-heading">The Collection</h2>
-          <p>{TRUST_METRICS.collectionCopy}</p>
-        </div>
-        <FadeIn delay={0.1}>
+      {/* ── The collection: the products lead ──────────────────── */}
+      <section className="home-section home-collection" aria-labelledby="home-collection-title">
+        <div className="home-container">
+          {/* No reveal on the heading: it can sit in the first viewport on
+              tall screens, and a hidden start would delay LCP measurement. */}
+          <header className="home-split-head">
+            <h2 id="home-collection-title" className="home-h2">
+              The Collection
+            </h2>
+            <p className="home-lead">{TRUST_METRICS.collectionCopy}</p>
+          </header>
           {/* No priority on collection cards: the grid sits below the fold on
               mobile, and its preload was competing with the hero LCP image. */}
-          <div className="product-grid product-grid-compact">
+          <div className="home-collection__grid">
             {featured.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
-        </FadeIn>
-        <FadeIn delay={0.18}>
-          <div className="home-collection-cta-wrap">
-            <Link href="/products" className="home-collection-cta">
-              Explore the full collection <ArrowRight size={15} />
+          <div className="home-collection__foot">
+            <ul className="home-collection__proofs" aria-label="Trust highlights">
+              {TRUST_METRICS.heroProofs.map((proof) => (
+                <li key={proof}>{proof}</li>
+              ))}
+            </ul>
+            <Link href="/products" className="home-btn home-btn--quiet">
+              Explore the full collection
             </Link>
           </div>
-        </FadeIn>
-      </section>
-
-      <section className="premium-routines px-4">
-        <div className="site-container">
-          <FadeIn>
-            <div className="premium-section-head premium-section-head--light">
-              <p className="premium-kicker">BUILD YOUR RITUAL</p>
-              <h2>Morning, evening, or sensitive-skin care.</h2>
-              <p>
-                Every skin concern has a routine. Start with the step that matters most to you —
-                your ritual, in the order that works for your skin.
-              </p>
-            </div>
-          </FadeIn>
-          <FadeIn delay={0.1}>
-            <div className="premium-routine-grid">
-              {ROUTINES.map((routine) => (
-                <Link key={routine.title} href={routine.href} className="premium-routine-card">
-                  <span>{routine.eyebrow}</span>
-                  <h3>{routine.title}</h3>
-                  <p>{routine.copy}</p>
-                  <small>
-                    Explore products <ArrowRight size={13} />
-                  </small>
-                </Link>
-              ))}
-            </div>
-          </FadeIn>
         </div>
       </section>
 
-      <section className="home-ingredients-section bg-ivory px-4">
-        <div className="site-container">
-          <FadeIn>
-            <div className="premium-section-head">
-              <p className="label-eyebrow">WHAT&apos;S INSIDE</p>
-              <h2 className="h-section">Nature&apos;s Finest Ingredients</h2>
-              <p>
-                Every formula begins with carefully sourced botanical ingredients and a full INCI
-                trail you can inspect.
-              </p>
-            </div>
+      {/* ── Rituals: three routines as rows on the forest band ─── */}
+      <section className="home-band home-rituals" aria-labelledby="home-rituals-title">
+        <div className="home-container home-rituals__grid">
+          <FadeIn className="home-rituals__head">
+            <h2 id="home-rituals-title" className="home-h2">
+              Morning, evening, or sensitive-skin care.
+            </h2>
+            <p className="home-lead">
+              Every skin concern has a routine. Start with the step that matters most to you, in the
+              order that works for your skin.
+            </p>
           </FadeIn>
-          <FadeIn delay={0.1}>
-            <div className="home-ingredients-grid">
-              {INGREDIENTS.map((ing) => (
-                <IngredientCard
-                  key={ing.name}
-                  ingredient={ing.name}
-                  description={ing.desc}
-                  imageHeight={140}
-                />
-              ))}
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section className="home-philosophy-section px-4">
-        <div className="site-container">
-          <FadeIn>
-            <div className="home-philosophy-grid">
-              <div className="home-philosophy-copy">
-                <p className="premium-kicker">OUR PHILOSOPHY</p>
-                <h2>Beauty that honours the earth</h2>
-                <p>{TRUST_METRICS.philosophyCopy}</p>
-                <div className="home-philosophy-links" aria-label="Proof pages">
-                  {TRUST_METRICS.proofLinks.map((item) => (
-                    <Link key={item.href} href={item.href}>
-                      {item.label} <ArrowRight size={14} />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-              <div className="home-philosophy-cert-grid">
-                {[
-                  { value: 'INCI', label: 'Full disclosure', accent: '#bfa06a' },
-                  { value: 'Zero', label: 'Unsubstantiated claims', accent: '#7d9b76' },
-                  { value: '14 days', label: 'Return window', accent: '#bfa06a' },
-                  { value: 'Verified', label: 'Review standard', accent: '#7d9b76' },
-                ].map((item) => (
-                  <div key={item.value} className="home-philosophy-cert-card">
-                    <strong style={{ color: item.accent }}>{item.value}</strong>
-                    <span>{item.label}</span>
+          <ul className="home-rituals__rows">
+            {ROUTINES.map((routine) => (
+              <li key={routine.title}>
+                <Link href={routine.href} className="home-ritual">
+                  <span className="home-ritual__label">{routine.label}</span>
+                  <div className="home-ritual__body">
+                    <h3 className="home-ritual__title">{routine.title}</h3>
+                    <p className="home-ritual__copy">{routine.copy}</p>
                   </div>
-                ))}
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section className="site-container page-section premium-trust-section">
-        <div className="premium-trust-grid">
-          <div className="premium-trust-intro">
-            <FadeIn>
-              <p className="label-eyebrow">WHY VERDEBLISS</p>
-              <h2 className="h-section">Luxury that can survive scrutiny.</h2>
-              <p>
-                Ingredient transparency, verified reviews, secure checkout, and a clear returns
-                policy — the kind of trust that holds up to a second look.
-              </p>
-            </FadeIn>
-          </div>
-          <div className="premium-trust-cards">
-            {TRUST_CARDS.map(({ icon: Icon, title, copy }, i) => (
-              <FadeIn key={title} delay={i * 0.09}>
-                <article className="premium-trust-card">
-                  <Icon size={20} />
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </article>
-              </FadeIn>
+                  <span className="home-ritual__go">
+                    Explore products <ArrowRight size={16} aria-hidden />
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      <section className="premium-review-note px-4">
-        <div className="site-container premium-review-note__inner">
+      {/* ── Ingredients: the botanicals, photographed ──────────── */}
+      <section className="home-section home-ingredients" aria-labelledby="home-ingredients-title">
+        <div className="home-container">
+          <header className="home-split-head">
+            <h2 id="home-ingredients-title" className="home-h2">
+              Nature&apos;s Finest Ingredients
+            </h2>
+            <p className="home-lead">
+              Every formula begins with carefully sourced botanical ingredients and a full INCI
+              trail you can inspect.
+            </p>
+          </header>
           <FadeIn>
-            <div>
-              <p className="premium-kicker">VERIFIED REVIEW STANDARD</p>
-              <h2>Customer praise should be earned, not hard-coded.</h2>
-              <p>
-                Product reviews are displayed only after approval and purchase verification. Until
-                real approved reviews exist, the site now shows transparent review-state messaging
-                instead of inflated star ratings.
-              </p>
-            </div>
-          </FadeIn>
-          <FadeIn delay={0.12}>
-            <ul>
-              {[...TRUST_METRICS.reviewStandards].map((item) => (
-                <li key={item}>
-                  <CheckCircle2 size={16} /> {item}
+            <ul className="home-ingredients__grid">
+              {INGREDIENTS.map((ing) => (
+                <li key={ing.name} className="home-ingredient">
+                  <div className="home-ingredient__photo">
+                    {INGREDIENT_IMAGES[ing.name] && (
+                      <Image
+                        src={INGREDIENT_IMAGES[ing.name]}
+                        alt={`${ing.name} botanical ingredient`}
+                        fill
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 420px"
+                      />
+                    )}
+                  </div>
+                  <h3 className="home-ingredient__name">{ing.name}</h3>
+                  <p className="home-ingredient__desc">{ing.desc}</p>
                 </li>
               ))}
             </ul>
@@ -331,17 +254,91 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="home-newsletter-section bg-ivory px-4 text-center">
-        <FadeIn className="home-newsletter-content">
-          <p className="label-eyebrow mb-2.5">JOIN THE CIRCLE</p>
-          <h2 className="mb-2 font-serif text-[clamp(1.5rem,2.5vw,2.2rem)] font-normal text-text">
-            Subscribe &amp; earn 50 bonus points
-          </h2>
-          <p className="mx-auto mb-7 max-w-[560px] text-center text-sm leading-relaxed text-muted">
-            New launches, rituals, and exclusive offers — delivered to your inbox. No spam, ever.
-          </p>
+      {/* ── Philosophy: the four standards, set as facts ───────── */}
+      <section className="home-section home-philosophy" aria-labelledby="home-philosophy-title">
+        <div className="home-container home-philosophy__grid">
+          <FadeIn className="home-philosophy__copy">
+            <h2 id="home-philosophy-title" className="home-h2">
+              Beauty that honours the earth
+            </h2>
+            <p className="home-body">{TRUST_METRICS.philosophyCopy}</p>
+            <ul className="home-philosophy__links" aria-label="Proof pages">
+              {TRUST_METRICS.proofLinks.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>
+                    {item.label} <ArrowRight size={16} aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </FadeIn>
+          <dl className="home-philosophy__facts">
+            {PRINCIPLES.map((item) => (
+              <div key={item.value} className="home-philosophy__fact">
+                <dt>{item.value}</dt>
+                <dd>{item.label}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ── Newsletter: a change of paper, the form beside its offer ── */}
+      <section className="home-newsletter" aria-labelledby="home-newsletter-title">
+        <div className="home-container home-newsletter__grid">
+          <div>
+            <h2 id="home-newsletter-title" className="home-h2 home-h2--s">
+              Subscribe &amp; earn 50 bonus points
+            </h2>
+            <p className="home-body">
+              New launches, rituals, and exclusive offers, delivered to your inbox. No spam, ever.
+            </p>
+          </div>
           <NewsletterForm />
-        </FadeIn>
+        </div>
+      </section>
+
+      {/* ── Close: why the store can be trusted, as plain rows ─── */}
+      <section className="home-section home-trust" aria-labelledby="home-trust-title">
+        <div className="home-container home-trust__grid">
+          <FadeIn className="home-trust__head">
+            <h2 id="home-trust-title" className="home-h2">
+              Luxury that can survive scrutiny.
+            </h2>
+            <p className="home-lead">
+              Ingredient transparency, verified reviews, secure checkout, and a clear returns
+              policy: the kind of trust that holds up to a second look.
+            </p>
+          </FadeIn>
+          <div className="home-trust__rows">
+            {TRUST_CARDS.map(({ icon: Icon, title, copy }) => (
+              <article key={title} className="home-trust__row">
+                <h3 className="home-trust__title">
+                  <Icon size={20} aria-hidden />
+                  {title}
+                </h3>
+                <p className="home-body">{copy}</p>
+              </article>
+            ))}
+            <article className="home-trust__row">
+              <h3 className="home-trust__title">
+                <CheckCircle2 size={20} aria-hidden />
+                Praise should be earned
+              </h3>
+              <div>
+                <p className="home-body">
+                  A review appears only after we have verified the purchase and approved it. Until
+                  the first ones arrive, we say so instead of showing a star rating.
+                </p>
+                <ul className="home-trust__standards" aria-label="Verified review standard">
+                  {TRUST_METRICS.reviewStandards.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
       </section>
     </div>
   )

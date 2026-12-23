@@ -21,14 +21,13 @@ export default function FAQClient({ items }: { items: FAQItem[] }) {
         <div style={{ maxWidth: 800, margin: '0 auto', textAlign: 'center' }}>
           <div
             style={{
-              fontSize: 10,
-              color: C.sage,
-              letterSpacing: '0.16em',
+              fontSize: 13,
+              color: C.sagePale,
               fontWeight: 600,
               marginBottom: 12,
             }}
           >
-            HELP CENTRE
+            Help centre
           </div>
           <h1
             style={{

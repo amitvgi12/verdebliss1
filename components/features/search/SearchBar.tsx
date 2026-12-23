@@ -2,7 +2,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, ArrowRight } from 'lucide-react'
+import { Search, X, ArrowRight, Clock } from 'lucide-react'
+import ProductImage from '@/components/ui/ProductImage'
 import { C } from '@/constants/theme'
 import { productPath } from '@/lib/seo'
 import type { ProductSearchEntry } from '@/types'
@@ -42,15 +43,16 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     return pi === p.length ? score / p.length : 0
   }
 
+  const term = q.trim()
   const results: ProductSearchEntry[] =
-    q.length > 1
+    term.length > 1
       ? products
-          .filter((p) => fuzzy(`${p.name}${p.category ?? ''}${p.ingredient ?? ''}`, q) > 0.4)
+          .filter((p) => fuzzy(`${p.name}${p.category ?? ''}${p.ingredient ?? ''}`, term) > 0.4)
           .slice(0, 6)
       : []
 
-  const saveRecent = (term: string) => {
-    const updated = [term, ...recent.filter((r: string) => r !== term)].slice(0, 5)
+  const saveRecent = (entry: string) => {
+    const updated = [entry, ...recent.filter((r: string) => r !== entry)].slice(0, 5)
     setRecent(updated)
     if (typeof window !== 'undefined') {
       try {
@@ -68,8 +70,8 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     router.push(productPath(product))
   }
 
-  const goToSearchResults = (term: string) => {
-    const normalizedTerm = term.trim()
+  const goToSearchResults = (raw: string) => {
+    const normalizedTerm = raw.trim()
     if (!normalizedTerm) return
     saveRecent(normalizedTerm)
     setQ('')
@@ -95,7 +97,12 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     setCursor(-1)
   }, [q])
 
-  const showDropdown = focused && (results.length > 0 || (q.length === 0 && recent.length > 0))
+  // "No quick match" is all this can claim: the index holds names, categories and
+  // ingredients, while /products?q= also searches descriptions, badges and skin
+  // types. So the empty state offers that search instead of saying none exist.
+  const noMatches = term.length > 1 && results.length === 0
+  const showDropdown =
+    focused && (results.length > 0 || noMatches || (q.length === 0 && recent.length > 0))
 
   return (
     <div style={{ position: 'relative', flex: 1, maxWidth: 340 }}>
@@ -104,7 +111,7 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
           display: 'flex',
           alignItems: 'center',
           background: '#F2EAE0',
-          border: `1px solid ${focused ? C.sage : C.border}`,
+          border: `1px solid ${focused ? C.forest : 'var(--color-edge)'}`,
           borderRadius: 99,
           padding: '8px 16px',
           gap: 8,
@@ -167,10 +174,9 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
                 <div
                   style={{
                     padding: '8px 16px',
-                    fontSize: 10,
+                    fontSize: 12,
                     color: C.muted,
                     fontWeight: 600,
-                    letterSpacing: '0.08em',
                     borderBottom: `1px solid ${C.border}`,
                   }}
                 >
@@ -196,28 +202,64 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
                     onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
                     onMouseLeave={(e) => (e.currentTarget.style.background = '#FDFAF6')}
                   >
-                    🕐 {r}
+                    <Clock
+                      size={13}
+                      aria-hidden
+                      style={{ display: 'inline', verticalAlign: '-2px', marginRight: 8 }}
+                    />
+                    {r}
                   </button>
                 ))}
               </>
             )}
             {/* WCAG: aria-live announces results to screen readers */}
             <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-              {results.length > 0 ? `${results.length} results found` : ''}
+              {results.length > 0
+                ? `${results.length} results found`
+                : noMatches
+                  ? 'No quick matches. Press Enter to search all products.'
+                  : ''}
             </div>
+            {noMatches && (
+              <button
+                type="button"
+                onClick={() => goToSearchResults(term)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 16px',
+                  border: 'none',
+                  background: '#FDFAF6',
+                  textAlign: 'left',
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                  color: C.text,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
+                onMouseLeave={(e) => (e.currentTarget.style.background = '#FDFAF6')}
+              >
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                  Search all products for “{term}”
+                </span>
+                <ArrowRight size={12} color={C.muted} aria-hidden style={{ flexShrink: 0 }} />
+              </button>
+            )}
             {results.length > 0 && (
               <>
                 <div
                   style={{
                     padding: '8px 16px',
-                    fontSize: 10,
+                    fontSize: 12,
                     color: C.muted,
                     fontWeight: 600,
-                    letterSpacing: '0.08em',
                     borderBottom: `1px solid ${C.border}`,
                   }}
                 >
-                  PRODUCTS
+                  Products
                 </div>
                 {results.map((p, i) => (
                   <button
@@ -247,15 +289,11 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
                         width: 38,
                         height: 38,
                         borderRadius: 9,
-                        background: p.bg_color,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 20,
+                        overflow: 'hidden',
                         flexShrink: 0,
                       }}
                     >
-                      {p.emoji}
+                      <ProductImage product={p} sizes="38px" fit="cover" />
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 13, fontWeight: 500, color: C.text }}>{p.name}</div>
@@ -263,19 +301,12 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
                           price is always 0 (real prices live in Supabase), so
                           the old `hasProductPrice(p)` branch could never be
                           true. Showing a real price would need a live lookup. */}
-                      <div style={{ fontSize: 11, color: C.muted }}>{p.category}</div>
+                      <div style={{ fontSize: 12, color: C.muted }}>{p.category}</div>
                     </div>
                     <ArrowRight size={12} color={C.muted} />
                   </button>
                 ))}
               </>
-            )}
-            {q.length > 1 && results.length === 0 && (
-              <div
-                style={{ padding: '20px 16px', textAlign: 'center', fontSize: 13, color: C.muted }}
-              >
-                No results for &ldquo;{q}&rdquo;
-              </div>
             )}
           </motion.div>
         )}

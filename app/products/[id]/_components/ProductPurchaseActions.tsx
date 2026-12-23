@@ -138,7 +138,7 @@ export default function ProductPurchaseActions({
             cursor: primaryDisabled ? 'not-allowed' : 'pointer',
             fontFamily: 'inherit',
             fontSize: 14,
-            fontWeight: 700,
+            fontWeight: 600,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

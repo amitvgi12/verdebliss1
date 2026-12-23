@@ -29,9 +29,12 @@ const ROWS: Array<{ label: string; render: (p: Product) => React.ReactNode }> = 
   {
     label: 'Stock',
     render: (p) =>
-      p.stock === 0 ? (
+      p.stock == null ? (
+        // Unknown is not low: a missing count must never read as scarcity.
+        '—'
+      ) : p.stock === 0 ? (
         <span className="compare-modal__stock compare-modal__stock--out">Out of stock</span>
-      ) : (p.stock ?? 1) <= 5 ? (
+      ) : p.stock <= 5 ? (
         <span className="compare-modal__stock compare-modal__stock--low">Low — {p.stock} left</span>
       ) : (
         <span className="compare-modal__stock compare-modal__stock--in">In stock</span>

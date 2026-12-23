@@ -4,11 +4,9 @@
   display: grid;
   gap: 14px;
   margin-bottom: 24px;
-  border: 1px solid rgba(228, 218, 208, 0.94);
-  border-radius: 18px;
-  background: rgba(253, 250, 246, 0.94);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-box);
   padding: clamp(16px, 2vw, 20px);
-  box-shadow: 0 18px 42px rgba(45, 74, 50, 0.08);
 }
 
 .product-conversion__signals {
@@ -26,8 +24,8 @@
   border-radius: 999px;
   background: white;
   color: var(--color-forest);
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
   padding: 7px 12px;
   text-decoration: none;
 }
@@ -51,16 +49,14 @@
 .product-conversion__delivery {
   display: grid;
   gap: 10px;
-  border: 1px solid rgba(228, 218, 208, 0.9);
-  border-radius: 14px;
-  background: var(--color-warmWhite);
-  padding: 14px;
+  border-block: 1px solid var(--color-rule);
+  padding-block: 16px;
 }
 
 .product-conversion__delivery p {
   color: var(--color-text);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .product-conversion__delivery span {
@@ -76,12 +72,12 @@
 .product-conversion__delivery-form input {
   min-width: 0;
   flex: 1;
-  min-height: 42px;
-  border: 1px solid var(--color-border);
+  min-height: 44px;
+  border: 1px solid var(--color-edge);
   border-radius: 10px;
-  background: white;
+  background: var(--color-raised);
   color: var(--color-text);
-  padding-inline: 14px;
+  padding-inline: 16px;
   outline: none;
 }
 
@@ -92,14 +88,14 @@
 
 .product-conversion__delivery-form button,
 .ritual-preview__button {
-  min-height: 42px;
+  min-height: 44px;
   border: 0;
   border-radius: 10px;
   background: var(--color-forest);
   color: white;
   cursor: pointer;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 600;
   padding-inline: 16px;
 }
 
@@ -123,7 +119,7 @@
 
 .product-compliance-list dt {
   color: var(--color-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .product-compliance-list dd {
@@ -139,13 +135,13 @@
 
 .product-usage-list li::marker {
   color: var(--color-forest);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .product-conversion__error {
   color: var(--color-terra);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .product-conversion__checking {
@@ -186,7 +182,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  background: var(--color-sage-pale);
+  background: var(--color-sagePale);
   border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 12px 14px;
@@ -196,14 +192,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   color: var(--color-muted);
   font-weight: 500;
 }
 
 .product-conversion__delivery-result__eta {
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-forest);
   line-height: 1.2;
 }
@@ -217,7 +213,7 @@
   display: inline-flex;
   align-self: flex-start;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 3px 9px;
   border-radius: 99px;
   margin-top: 4px;
@@ -249,8 +245,8 @@
   align-items: center;
   gap: 6px;
   color: var(--color-muted);
-  font-size: 0.73rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .product-conversion__aftercare {
@@ -263,6 +259,7 @@
   margin-bottom: 4px;
   color: var(--color-text);
   font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .product-conversion__aftercare p {
@@ -276,7 +273,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 42px;
+  min-height: 44px;
   width: fit-content;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -284,7 +281,7 @@
   color: var(--color-forest);
   cursor: pointer;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 600;
   padding-inline: 16px;
 }
 
@@ -303,10 +300,8 @@
 .ritual-recommendations__head p,
 .ritual-preview p {
   color: var(--color-terra);
-  font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .ritual-recommendations__head h2 {
@@ -418,7 +413,7 @@
 
   .pdp-sticky-atc__price {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     color: #2d4a32;
   }
 
@@ -434,7 +429,7 @@
     border-radius: 12px;
     font-family: inherit;
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
     color: #fff;
     cursor: pointer;
     transition: background 0.25s;
@@ -446,5 +441,95 @@
 
   body:has(.pdp-sticky-atc--visible) .chat-fab {
     bottom: 88px;
+  }
+}
+
+/* ── Product photo and claim evidence (redesign) ─────────────── */
+.pdp-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-height: calc(100dvh - var(--nav-height) - var(--space-2xl));
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-media);
+}
+
+.pdp-evidence {
+  margin-top: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  list-style: none;
+  font-size: var(--text-label);
+}
+
+.pdp-evidence li {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.pdp-evidence a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-edge);
+  text-underline-offset: 4px;
+}
+
+.pdp-evidence__status {
+  color: var(--color-quiet);
+  text-align: right;
+}
+
+/* ── Page layout ─────────────────────────────────────────────
+ * In CSS, not useIsMobile: the hook reports desktop on the server, so phones
+ * were sent two columns and the title ran off-screen until hydration. */
+.pdp-shell {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 20px 16px 48px;
+}
+
+.pdp-back {
+  margin-bottom: 16px !important;
+}
+
+.pdp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.pdp-title {
+  font-size: clamp(24px, 7vw, 34px);
+}
+
+@media (min-width: 768px) {
+  .pdp-shell {
+    padding: 32px 24px 64px;
+  }
+
+  .pdp-back {
+    margin-bottom: 28px !important;
+  }
+
+  .pdp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 64px;
+    align-items: start;
+  }
+
+  .pdp-title {
+    font-size: clamp(28px, 3.5vw, 42px);
+  }
+
+  .pdp-media {
+    position: sticky;
+    top: calc(var(--nav-height) + 16px);
   }
 }

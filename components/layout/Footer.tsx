@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import CookiePreferencesButton from '@/components/ui/CookiePreferencesButton'
-import SocialButtons from '@/components/layout/SocialButtons'
 import {
   BUSINESS_COMPLIANCE,
   formatPostalAddress,
@@ -77,10 +76,10 @@ export default function Footer() {
       <div className="footer-main site-container">
         {/* Left: 4 link columns */}
         <div className="footer-links-section">
-          <LinkColumn title="SHOP" links={SHOP_LINKS} />
-          <LinkColumn title="COMPANY" links={COMPANY_LINKS} />
-          <LinkColumn title="HELP" links={HELP_LINKS} />
-          <LinkColumn title="POLICIES" links={POLICY_LINKS} />
+          <LinkColumn title="Shop" links={SHOP_LINKS} />
+          <LinkColumn title="Company" links={COMPANY_LINKS} />
+          <LinkColumn title="Help" links={HELP_LINKS} />
+          <LinkColumn title="Policies" links={POLICY_LINKS} />
         </div>
 
         {/* Vertical divider */}
@@ -90,7 +89,7 @@ export default function Footer() {
         <div className="footer-info-section">
           {/* Contact Us */}
           <div>
-            <ColHead>Contact Us:</ColHead>
+            <ColHead>Contact us</ColHead>
             <address className="footer-address">
               <a
                 href={`mailto:${BUSINESS_COMPLIANCE.emails.support}`}
@@ -123,14 +122,11 @@ export default function Footer() {
                 </a>
               </span>
             </address>
-            <div className="footer-socials-wrap">
-              <SocialButtons />
-            </div>
           </div>
 
           {/* Registered Office */}
           <div>
-            <ColHead>Registered Office:</ColHead>
+            <ColHead>Registered office</ColHead>
             <address className="footer-address">
               <strong className="footer-address-name">{BUSINESS_COMPLIANCE.legalName},</strong>
               <span>{formatPostalAddress()}</span>

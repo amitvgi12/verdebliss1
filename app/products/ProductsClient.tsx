@@ -62,10 +62,9 @@ export default function ProductsClient({
 
   return (
     <div className="min-h-[80vh] bg-bg">
-      <div className="catalog-hero px-4">
+      <div className="catalog-hero">
         <div className="site-container catalog-hero__inner">
           <div>
-            <p className="premium-kicker">THE VERDEBLISS BOUTIQUE</p>
             <h1>
               {query
                 ? `Search results for "${query}"`
@@ -78,18 +77,17 @@ export default function ProductsClient({
               filters, and product-specific ritual guidance.
             </p>
           </div>
-          <div className="catalog-hero__card">
-            <span>FREE SHIPPING</span>
-            <strong>On all orders above ₹499</strong>
-          </div>
+          <p className="catalog-hero__fact">
+            <strong>Free shipping</strong> on all orders above ₹499
+          </p>
         </div>
       </div>
 
-      <div className="site-container catalog-shell -mt-10">
+      <div className="site-container catalog-shell">
         <div className="catalog-layout">
-          <aside className="catalog-filter-panel mt-6 md:sticky md:top-[76px]">
+          <aside className="catalog-filter-panel md:sticky md:top-[76px]">
             <FilterGroup
-              label="CATEGORY"
+              label="Category"
               activeColor="text-forest"
               activeBg="bg-sagePale"
               activeBorder="border-l-forest"
@@ -98,7 +96,7 @@ export default function ProductsClient({
               onChange={(v) => setFilter('cat', v)}
             />
             <FilterGroup
-              label="SKIN TYPE"
+              label="Skin type"
               activeColor="text-text"
               activeBg="bg-terraPale"
               activeBorder="border-l-terra"
@@ -117,7 +115,7 @@ export default function ProductsClient({
             )}
           </aside>
 
-          <div className="catalog-results-panel mt-6 min-w-0">
+          <div className="catalog-results-panel min-w-0">
             <div className="catalog-toolbar">
               <div className="catalog-count" aria-live="polite">
                 {products.length} product{products.length === 1 ? '' : 's'}
@@ -153,7 +151,7 @@ export default function ProductsClient({
                 return (
                   <motion.div
                     key={p.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min((i - ABOVE_FOLD_COUNT) * 0.035, 0.25) }}
                   >
@@ -165,9 +163,6 @@ export default function ProductsClient({
 
             {products.length === 0 && (
               <div className="py-20 text-center">
-                <div className="mb-3 text-5xl" aria-hidden>
-                  🌿
-                </div>
                 <div className="font-serif text-xl text-muted">No products match your filters</div>
                 <button
                   type="button"
@@ -206,7 +201,7 @@ function FilterGroup({
 }: FilterGroupProps) {
   return (
     <div className="catalog-filter-group last:mb-0">
-      <div className="catalog-filter-label uppercase">{label}</div>
+      <div className="catalog-filter-label">{label}</div>
       {options.map((opt) => {
         const active = value === opt
         return (

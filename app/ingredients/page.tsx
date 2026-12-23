@@ -17,57 +17,57 @@ const HERO_INGREDIENTS = [
     name: 'Bakuchiol',
     desc: 'A plant-based retinol alternative from the Babchi seed. Supports a smoother-looking night ritual with a gentler feel than many retinoid routines.',
     source: 'Karnataka, India',
-    role: 'Renewal · Anti-ageing',
+    role: 'Renewal, anti-ageing',
     roleColor: '#2d4a32',
   },
   {
     name: 'Rose Hip',
-    desc: 'Cold-pressed oil rich in vitamin C, A, and essential fatty acids. Supports cellular turnover and visible radiance.',
+    desc: 'Cold-pressed oil rich in essential fatty acids. Helps skin feel soft and look radiant.',
     source: 'Sikkim, India',
-    role: 'Brightening · Hydration',
-    roleColor: '#c07a5a',
+    role: 'Brightening, hydration',
+    roleColor: '#8f4b32',
   },
   {
     name: 'Green Tea',
     desc: 'EGCG-rich extract used for antioxidant support and a balanced feel on oily or combination skin.',
     source: 'Munnar, India',
-    role: 'Antioxidant · Sebum control',
+    role: 'Antioxidant, sebum control',
     roleColor: '#4a6844',
   },
   {
     name: 'Turmeric',
     desc: 'Curcumin-rich rhizome extract used in traditional beauty rituals for a fresh, even-looking complexion.',
     source: 'Erode, India',
-    role: 'Brightening · Calming',
-    roleColor: '#bfa06a',
+    role: 'Brightening, calming',
+    roleColor: '#7a5a0f',
   },
   {
     name: 'Zinc Oxide',
-    desc: 'Mineral UV-filter ingredient used in sun-care formulas. Independent SPF-rating and environmental-impact documentation belongs with the finished product.',
+    desc: 'Mineral UV-filter ingredient used in sun-care formulas. See the product page for the SPF evidence status.',
     source: 'Pharmaceutical-grade, USA',
-    role: 'SPF · Soothing',
-    roleColor: '#5c7a52',
+    role: 'SPF, soothing',
+    roleColor: '#455c3c',
   },
   {
     name: 'Niacinamide',
-    desc: 'Vitamin B3 derivative. Refines pore appearance, balances oil, and strengthens the skin barrier.',
+    desc: 'Vitamin B3 derivative. Helps pores look refined and skin feel balanced and comfortable.',
     source: 'Synthesised, EU',
-    role: 'Pore refinement · Barrier',
+    role: 'Pore refinement, barrier',
     roleColor: '#2d4a32',
   },
   {
     name: 'Acai Berry',
-    desc: 'Antioxidant-dense superfruit extract used for lip-care comfort and soft-feeling texture.',
+    desc: 'Fruit extract paired with bilberry in our Wild Berry Lip Elixir for comfortable, soft-feeling lips.',
     source: 'Brazil',
-    role: 'Antioxidant · Plumping',
+    role: 'Antioxidant, plumping',
     roleColor: '#6644a0',
   },
   {
     name: 'Shea Butter',
     desc: 'Unrefined shea rich in emollient lipids. Helps cushion dry-feeling skin overnight.',
     source: 'Ghana',
-    role: 'Nourishment · Barrier support',
-    roleColor: '#c07a5a',
+    role: 'Nourishment, barrier support',
+    roleColor: '#8f4b32',
   },
 ]
 
@@ -80,7 +80,6 @@ const NEVER_LIST = [
   'Formaldehyde',
   'Triclosan',
   'Microbeads',
-  'Animal Testing',
 ]
 
 export default function IngredientsPage() {
@@ -93,8 +92,8 @@ export default function IngredientsPage() {
             <p className="editorial-hero__kicker">EVERY FORMULA. EVERY BOTANICAL.</p>
             <h1 className="editorial-hero__title">Our Ingredients</h1>
             <p className="editorial-hero__copy">
-              Eight hero ingredients. We disclose source, role, and the actual science. No
-              proprietary-blend hide-and-seek.
+              Eight hero ingredients. For each one, we tell you where it comes from and what it
+              does.
             </p>
           </FadeIn>
         </div>
@@ -108,13 +107,10 @@ export default function IngredientsPage() {
               <article className="ingredient-shell soft-card soft-card-hover">
                 <IngredientCard ingredient={ing.name} description={ing.desc} imageHeight={150} />
                 <div className="ingredient-shell__meta">
-                  <div
-                    className="mb-1 text-[10px] font-bold uppercase tracking-wider"
-                    style={{ color: ing.roleColor }}
-                  >
+                  <div className="mb-1 text-[12px] font-semibold" style={{ color: ing.roleColor }}>
                     {ing.role}
                   </div>
-                  <div className="text-[11px] text-muted">
+                  <div className="text-[12px] text-muted">
                     <span className="font-semibold text-light">Source:</span> {ing.source}
                   </div>
                 </div>
@@ -125,15 +121,14 @@ export default function IngredientsPage() {
       </section>
 
       {/* Forever-no list */}
-      <section className="editorial-section editorial-section--tint px-4">
+      <section className="editorial-section editorial-section--tint">
         <div className="site-container">
           <FadeIn>
             <header className="editorial-section-head">
               <p className="label-eyebrow mb-2.5">WHAT YOU&apos;LL NEVER FIND</p>
               <h2 className="h-section">Our forever-no list</h2>
               <p className="mx-auto mt-2 max-w-[500px] text-center text-sm text-muted">
-                Every ingredient that will never appear in a VerdeBliss formula — no exceptions, no
-                matter what the trend.
+                You will never find these in a VerdeBliss formula. We also do not test on animals.
               </p>
             </header>
           </FadeIn>
@@ -157,8 +152,7 @@ export default function IngredientsPage() {
             Find a product built around these
           </h2>
           <p className="mx-auto mb-7 max-w-[440px] text-center text-sm text-white/55">
-            Every product page lists the full INCI breakdown — no proprietary blends, no marketing
-            mystery.
+            Every product page lists the full ingredients. No hidden blends.
           </p>
           <Link href="/products" className="btn-terra">
             Shop the collection <ArrowRight size={15} />
