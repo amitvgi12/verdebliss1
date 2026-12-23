@@ -147,8 +147,8 @@ function compareAddLabel(product: Product): string {
 }
 
 function compareAddAriaLabel(product: Product): string {
-  if (product.stock === 0) return `${product.name} sold out`
+  if (product.stock === 0) return `Sold out: ${product.name}`
   return hasProductPrice(product)
-    ? `Add ${product.name} to cart`
-    : `${product.name} price temporarily unavailable`
+    ? `Add to cart: ${product.name}`
+    : `Unavailable: ${product.name}, price temporarily unavailable`
 }

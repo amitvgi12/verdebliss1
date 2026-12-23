@@ -122,12 +122,12 @@ export default function ProductPurchaseActions({
           disabled={primaryDisabled}
           aria-label={
             stockOut
-              ? `${productName} is sold out`
+              ? `Sold out: ${productName}`
               : !priceAvailable
-                ? `${productName} price temporarily unavailable`
+                ? `Price unavailable: ${productName}`
                 : inCart
                   ? `View cart — ${productName} is in your cart`
-                  : `Add ${productName} to cart`
+                  : `Add to cart: ${productName}`
           }
           style={{
             flex: 1,
@@ -282,12 +282,12 @@ export default function ProductPurchaseActions({
             disabled={primaryDisabled}
             aria-label={
               stockOut
-                ? `${productName} is sold out`
+                ? `Sold out: ${productName}`
                 : !priceAvailable
-                  ? `${productName} price temporarily unavailable`
+                  ? `Price unavailable: ${productName}`
                   : inCart
                     ? `View cart — ${productName} is in your cart`
-                    : `Add ${productName} to cart`
+                    : `Add to cart: ${productName}`
             }
             className="pdp-sticky-atc__button"
             style={{

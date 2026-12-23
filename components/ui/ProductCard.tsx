@@ -172,10 +172,10 @@ export default function ProductCard({
             type="button"
             aria-label={
               stockOut
-                ? `${p.name} sold out`
+                ? `Sold out: ${p.name}`
                 : priceAvailable
-                  ? `Add ${p.name} to cart`
-                  : `${p.name} price temporarily unavailable`
+                  ? `Add to cart: ${p.name}`
+                  : `Unavailable: ${p.name}, price temporarily unavailable`
             }
             disabled={!canAddToCart}
             onClick={() => {
@@ -191,7 +191,7 @@ export default function ProductCard({
           <Link
             href={href}
             className="vb-product-card__details"
-            aria-label={`Read more about ${p.name}`}
+            aria-label={`View details: ${p.name}`}
           >
             View details <ArrowRight size={13} />
           </Link>
@@ -205,8 +205,8 @@ export default function ProductCard({
               inCompare
                 ? `Remove ${p.name} from comparison`
                 : compareDisabled
-                  ? `Comparison full — remove a product first`
-                  : `Add ${p.name} to comparison`
+                  ? `Compare ${p.name}: comparison is full, remove a product first`
+                  : `Compare ${p.name}`
             }
             className={`vb-product-card__compare${inCompare ? ' vb-product-card__compare--active' : ''}`}
           >

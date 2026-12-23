@@ -1,4 +1,4 @@
-/* global process, console, fetch, URL */
+/* global process, console, fetch, URL, setTimeout */
 /**
  * Post-deploy smoke test — sitemap-wide legal identity and build consistency check.
  *
@@ -24,6 +24,8 @@
  * Environment variables:
  *   SMOKE_URL           — base URL to test against (required; no trailing slash)
  *   EXPECTED_BUILD_SHA  — optional exact x-build-sha value required on every page
+ *   SMOKE_ROLLOUT_WAIT_MS — how long to wait, in total, for EXPECTED_BUILD_SHA to
+ *                         be served before failing (default 90000)
  *
  * Run this AFTER trigger-revalidate.mjs has completed successfully.
  * A CDN cache purge alone does NOT fix stale ISR HTML — run a revalidation
@@ -94,18 +96,38 @@ let passed = 0
 let failed = 0
 let expectedBuildSha = process.env.EXPECTED_BUILD_SHA?.trim() || ''
 
+// The old build can still be served for a few seconds after a deploy. Wait for
+// the expected one instead of failing on the first request. The budget is shared
+// by all pages, so a build that never arrives still fails, and fails promptly.
+const ROLLOUT_POLL_MS = 3000
+const rolloutWaitMs = Number(process.env.SMOKE_ROLLOUT_WAIT_MS ?? 90_000)
+const rolloutDeadline = expectedBuildSha ? Date.now() + rolloutWaitMs : 0
+
+async function fetchPage(url) {
+  for (;;) {
+    const res = await fetch(url, { redirect: 'follow' })
+    const buildSha = res.headers.get('x-build-sha')?.trim() ?? ''
+    const isOldBuild = res.ok && buildSha && expectedBuildSha && buildSha !== expectedBuildSha
+    if (!isOldBuild || Date.now() + ROLLOUT_POLL_MS > rolloutDeadline) return { res, buildSha }
+    console.log(`WAIT  ${new URL(url).pathname} — still serving ${buildSha.slice(0, 7)}`)
+    await res.body?.cancel()
+    await new Promise((resolve) => setTimeout(resolve, ROLLOUT_POLL_MS))
+  }
+}
+
 for (const route of sitemapRoutes) {
   const url = `${baseUrl}${route}`
   let html
   let buildSha
   try {
-    const res = await fetch(url, { redirect: 'follow' })
+    const page = await fetchPage(url)
+    const { res } = page
     if (!res.ok) {
       console.error(`FAIL  ${route} — HTTP ${res.status}`)
       failed++
       continue
     }
-    buildSha = res.headers.get('x-build-sha')?.trim() ?? ''
+    buildSha = page.buildSha
     html = await res.text()
   } catch (err) {
     console.error(`FAIL  ${route} — fetch error: ${err.message}`)
