@@ -110,5 +110,5 @@ case. The full list is at the top of `app/home.css`.
    and the Next.js upgrade has only been tested on the development server here.
 2. **Not redesigned:** checkout, account, quiz, journal, FAQ, contact, legal and
    brand pages. They share the new navigation, footer and spacing.
-3. **Development-only advisories** remain in test and lint tooling. Clearing all of
-   them needs a major upgrade of `@lhci/cli`. They do not ship to customers.
+3. **Development-only advisories:** resolved on 2026-12-23. `npm audit` reports 0. See
+   `docs/security-follow-ups.md`.
