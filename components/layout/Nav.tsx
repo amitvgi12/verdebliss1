@@ -95,7 +95,7 @@ export default function Nav({ products }: { products: ProductSearchEntry[] }) {
             <span className="min-w-0 leading-none">
               <span className="block font-serif text-[19px] font-semibold leading-none max-[360px]:text-[16px] sm:text-[21px]">
                 VerdeBliss
-              </span>
+              </span>{' '}
               <span className="nav-wordmark-sub max-[360px]:hidden">Cosmetics</span>
             </span>
           </Link>

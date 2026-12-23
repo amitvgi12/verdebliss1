@@ -211,3 +211,20 @@ test.describe('WCAG 2.2 keyboard flow', () => {
     await expect(errorEl).not.toBeEmpty()
   })
 })
+
+// WCAG 2.5.3 Label in Name. axe tags this rule "experimental", so the tag-based
+// checks above skip it, but Lighthouse reports it as an error.
+test.describe('spoken labels contain the visible text', () => {
+  for (const path of ['/', '/products', '/products/bakuchiol-renewal-serum']) {
+    test(`on ${path}`, async ({ page }) => {
+      await suppressCookieModal(page)
+      await page.goto(path)
+      await expect(page.getByRole('contentinfo')).toBeVisible()
+
+      const results = await new AxeBuilder({ page })
+        .options({ runOnly: { type: 'rule', values: ['label-content-name-mismatch'] } })
+        .analyze()
+      expect(results.violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([])
+    })
+  }
+})
