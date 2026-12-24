@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronRight, X } from 'lucide-react'
 import LegalModal, { type LegalModalType } from '@/components/ui/LegalModal'
@@ -15,6 +15,14 @@ interface Category {
   description: string
   locked?: boolean
 }
+
+/**
+ * `banner`: shown unasked on a first visit. The page stays usable, so it must
+ * not take the focus, block scrolling or read a key press elsewhere as an answer.
+ * `dialog`: opened by the visitor. Modal, with the focus held inside.
+ * In both, optional consent stays off until the visitor chooses.
+ */
+type Mode = 'closed' | 'banner' | 'dialog'
 
 const CATEGORIES: Category[] = [
   {
@@ -45,7 +53,7 @@ const CATEGORIES: Category[] = [
 ]
 
 export default function CookieConsent({ initialOpen = false }: CookieConsentProps) {
-  const [visible, setVisible] = useState(initialOpen)
+  const [mode, setMode] = useState<Mode>(initialOpen ? 'dialog' : 'closed')
   const [marketing, setMarketing] = useState(false)
   const [functionalThirdParty, setFunctionalThirdParty] = useState(false)
   const [openCategory, setOpenCategory] = useState<string | null>(null)
@@ -65,24 +73,24 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
 
   const openPreferences = useCallback(() => {
     syncFromStored()
-    setVisible(true)
+    setMode('dialog')
   }, [syncFromStored])
 
   const acceptAll = () => {
     persistConsent({ analytics: false, marketing: true, functional_third_party: true })
-    setVisible(false)
+    setMode('closed')
     restoreFocus()
   }
 
   const acceptSelected = () => {
     persistConsent({ analytics: false, marketing, functional_third_party: functionalThirdParty })
-    setVisible(false)
+    setMode('closed')
     restoreFocus()
   }
 
   const decline = () => {
     persistConsent({ analytics: false, marketing: false, functional_third_party: false })
-    setVisible(false)
+    setMode('closed')
     restoreFocus()
   }
 
@@ -92,7 +100,10 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
       return
     }
     if (loadStoredConsent()) return
-    const t = setTimeout(() => setVisible(true), 1200)
+    const t = setTimeout(() => {
+      // The visitor may have opened the preferences, or chosen, in the meantime.
+      if (!loadStoredConsent()) setMode((current) => (current === 'closed' ? 'banner' : current))
+    }, 1200)
     return () => clearTimeout(t)
   }, [initialOpen, openPreferences])
 
@@ -102,7 +113,7 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
   }, [openPreferences])
 
   useEffect(() => {
-    if (!visible) return
+    if (mode !== 'dialog') return
 
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null
     document.body.style.overflow = 'hidden'
@@ -115,18 +126,29 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
       document.body.style.overflow = ''
       previouslyFocusedRef.current?.focus?.()
     }
-  }, [visible])
+  }, [mode])
+
+  // Keeps what gets the focus on the page clear of the banner (WCAG 2.4.11).
+  useEffect(() => {
+    if (mode !== 'banner') return
+    const root = document.documentElement
+    root.style.scrollPaddingBottom = `${dialogRef.current?.offsetHeight ?? 0}px`
+    return () => {
+      root.style.scrollPaddingBottom = ''
+    }
+  }, [mode])
 
   useEffect(() => {
-    if (!visible) return
+    if (mode === 'closed') return
     const handler = (e: KeyboardEvent) => {
       if (modal) return
+      if (mode === 'banner' && !dialogRef.current?.contains(e.target as Node)) return
       if (e.key === 'Escape') {
         persistConsent({ analytics: false, marketing: false, functional_third_party: false })
-        setVisible(false)
+        setMode('closed')
         restoreFocus()
       }
-      if (e.key !== 'Tab') return
+      if (e.key !== 'Tab' || mode !== 'dialog') return
 
       const focusable = getFocusableElements(dialogRef.current)
       if (!focusable.length) return
@@ -145,7 +167,13 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [visible, modal, restoreFocus])
+  }, [mode, modal, restoreFocus])
+
+  /** Remembers where the focus came from, to put it back after a choice. */
+  const rememberFocus = (e: FocusEvent<HTMLDivElement>) => {
+    if (mode !== 'banner' || !(e.relatedTarget instanceof HTMLElement)) return
+    if (!e.currentTarget.contains(e.relatedTarget)) previouslyFocusedRef.current = e.relatedTarget
+  }
 
   const toggleValue = (id: string) => {
     if (id === 'marketing') setMarketing((v) => !v)
@@ -161,33 +189,42 @@ export default function CookieConsent({ initialOpen = false }: CookieConsentProp
   return (
     <>
       {modal && <LegalModal type={modal} onClose={() => setModal(null)} />}
+      <div role="status" className="sr-only">
+        {mode === 'banner' &&
+          'Cookie choices are available at the start of the page. Optional features stay off until you choose.'}
+      </div>
       <AnimatePresence>
-        {visible && (
+        {mode !== 'closed' && (
           <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[290] bg-black/40 backdrop-blur-[2px]"
-              onClick={decline}
-            />
+            {mode === 'dialog' && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[290] bg-black/40 backdrop-blur-[2px]"
+                onClick={decline}
+              />
+            )}
 
-            {/* Modal — bottom sheet on mobile so the hero / product imagery
-                stays visible behind it; centred card from sm: up. */}
-            <div className="pointer-events-none fixed inset-0 z-[300] flex items-end justify-center sm:items-center sm:px-4 sm:py-6">
+            {/* Bottom sheet on mobile so the hero / product imagery stays
+                visible behind it. From sm: up, the dialog is a centred card, and
+                the banner sits at the right, above the chat button. */}
+            <div
+              className={`pointer-events-none fixed inset-0 z-[300] flex items-end justify-center sm:px-4 ${mode === 'dialog' ? 'sm:items-center sm:py-6' : 'sm:justify-end sm:px-6 sm:pb-[92px] sm:pt-4'}`}
+            >
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 24 }}
                 transition={{ type: 'spring', damping: 28, stiffness: 300 }}
                 ref={dialogRef}
-                role="dialog"
-                aria-modal="true"
+                role={mode === 'dialog' ? 'dialog' : 'region'}
+                aria-modal={mode === 'dialog' ? true : undefined}
+                onFocus={rememberFocus}
                 aria-labelledby="cookie-preferences-title"
                 aria-describedby="cookie-preferences-description"
                 tabIndex={-1}
-                className="pointer-events-auto flex max-h-[min(62vh,680px)] w-full max-w-full flex-col overflow-hidden rounded-t-2xl border border-[#E2D6C8] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.18)] focus:outline-none sm:max-h-[min(88vh,680px)] sm:max-w-[480px] sm:rounded-2xl"
+                className={`pointer-events-auto flex max-h-[min(62vh,680px)] w-full max-w-full flex-col overflow-hidden rounded-t-2xl border border-[#E2D6C8] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.18)] focus:outline-none sm:max-w-[480px] sm:rounded-2xl ${mode === 'dialog' ? 'sm:max-h-[min(88vh,680px)]' : 'sm:max-h-[min(calc(100vh-108px),680px)]'}`}
               >
                 {/* `!` utilities: the un-layered global reset zeroes plain p-/m- ones */}
                 {/* Header */}

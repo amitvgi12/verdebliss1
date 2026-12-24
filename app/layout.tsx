@@ -111,6 +111,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Initialize auth on client */}
         <AuthInitializerLoader />
         <MotionProvider>
+          {/* Before the nav, so the banner is the next Tab stop after the skip link. */}
+          <CookieConsent />
           <Nav products={PRODUCT_SEARCH_INDEX} />
           <main id="main-content">{children}</main>
           <Footer />
@@ -118,7 +120,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ChatBotLoader />
           <VercelInsightsLoader />
           <ToastLoader />
-          <CookieConsent />
           <CompareLoader />
         </MotionProvider>
       </body>

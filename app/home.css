@@ -113,6 +113,50 @@
   background: var(--color-paper-2);
 }
 
+/* ── Answer after the newsletter confirmation link ──────────── */
+.newsletter-outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-md) var(--gutter);
+  border-bottom: 1px solid var(--color-edge);
+}
+
+.newsletter-outcome__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-forest);
+}
+
+.newsletter-outcome__text {
+  flex: 1;
+  min-width: 0;
+  max-width: 70ch;
+  line-height: 1.5;
+}
+
+.newsletter-outcome__text a {
+  color: var(--color-forest);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.newsletter-outcome__close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-block: -10px;
+  border: none;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
 /* ── Hero (Stage): copy on the paper, the serum on a forest plinth
  *    that runs to the outer edge. Named lines keep the copy on the
  *    container's left edge at every width without a vw length. ── */

@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Leaf, ShieldCheck, Truck } from 'lucide-react
 import ProductCard from '@/components/ui/ProductCard'
 import { INGREDIENT_IMAGES } from '@/components/ui/IngredientCard'
 import NewsletterForm from '@/components/features/newsletter/NewsletterForm'
+import NewsletterOutcome from '@/components/features/newsletter/NewsletterOutcome'
 import FadeIn from '@/components/ui/FadeIn'
 import { getProductsServer } from '@/lib/products-server'
 import { TRUST_METRICS } from '@/constants/trust'
@@ -114,6 +115,9 @@ export default async function Home() {
       <InlineStructuredData
         data={[organizationJsonLd(), websiteJsonLd(), featuredItemListJsonLd(featured)]}
       />
+
+      {/* Filled in the browser after a visit to the newsletter confirmation link. */}
+      <NewsletterOutcome />
 
       {/* ── Hero: the serum on its forest plinth, the promise beside it ── */}
       <section className="home-hero" aria-labelledby="home-hero-title">

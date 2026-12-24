@@ -2,6 +2,26 @@
 
 These items are launch-relevant performance debts that should stay visible during CWV reviews.
 
+## Lighthouse in CI
+
+The `lighthouse` job builds the site, serves it on 127.0.0.1 and measures that
+build. It gets no secrets and shows no prices. Scores appear in the job summary,
+and full reports are in the `lighthouse-report` artifact. Locally: `npm run build`, then
+`npm run lhci`.
+
+Baseline, live site, 24 Dec 2026, median of 3 runs with the settings in
+`lighthouserc.cjs`:
+
+| Page          | Performance | Accessibility | Best practices | SEO | LCP    | CLS   |
+| ------------- | ----------- | ------------- | -------------- | --- | ------ | ----- |
+| `/`           | 100         | 100           | 100            | 100 | 1.51 s | 0.000 |
+| `/products`   | 100         | 99            | 100            | 100 | 0.56 s | 0.000 |
+| Bakuchiol PDP | 100         | 100           | 100            | 100 | 1.56 s | 0.000 |
+| `/account`    | 98          | 98            | 92             | 66  | 2.24 s | 0.051 |
+| `/quiz`       | 98          | 100           | 92             | 100 | 2.32 s | 0.000 |
+
+`/account` is kept out of search engines on purpose, which is why its SEO score is low.
+
 ## TTFB / server latency (Speed Insights)
 
 Speed Insights showed **TTFB as the bottleneck** (P75 ~2s, Poor), which dragged
