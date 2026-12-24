@@ -1,13 +1,23 @@
 import { NextResponse } from 'next/server'
 import { requireSameOriginRequest } from '@/lib/csrf'
 import { decideStaffStatusChange } from '@/lib/order-state'
+import { BLOCKING_REFUND_STATUSES } from '@/lib/refunds'
+import { scheduleProductsRevalidation } from '@/lib/revalidate-products'
 import {
   createSupabaseAdmin,
   getUserFromAuthorizationHeader,
   hasSupabaseAdminEnv,
 } from '@/lib/supabase-admin'
 
-const TRACKABLE_STATUSES = ['Processing', 'COD Pending', 'Shipped', 'Out for Delivery', 'Delivered']
+const TRACKABLE_STATUSES = [
+  'Processing',
+  'COD Pending',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+  'Returned',
+  'Cancelled',
+]
 
 const COURIER_TRACKING_BASE: Record<string, string> = {
   Delhivery: 'https://www.delhivery.com/track/package/',
@@ -83,7 +93,7 @@ export async function PATCH(request: Request) {
 
     const { data: order, error: fetchErr } = await admin
       .from('orders')
-      .select('id, status, payment_status')
+      .select('id, status, payment_status, shipped_at')
       .eq('id', orderId)
       .single()
 
@@ -91,9 +101,26 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    // Transition map + payment gate (lib/order-state.ts): no Cancelled →
-    // Delivered, no dispatch before the payment is captured / COD is cleared.
-    const change = status ? decideStaffStatusChange(order, status) : { allowed: true as const }
+    let hasBlockingRefund = false
+    if (status && status !== order.status) {
+      const { data: refund, error: refundErr } = await admin
+        .from('refunds')
+        .select('id')
+        .eq('order_id', orderId)
+        .in('status', [...BLOCKING_REFUND_STATUSES])
+        .limit(1)
+        .maybeSingle()
+      // Unknown refund state must not read as "no refund".
+      if (refundErr) throw refundErr
+      hasBlockingRefund = Boolean(refund)
+    }
+
+    // Transition map + payment and refund gates (lib/order-state.ts): no
+    // Cancelled → Delivered, no dispatch before the payment is captured / COD is
+    // cleared, no dispatch while the money is on its way back.
+    const change = status
+      ? decideStaffStatusChange({ ...order, hasBlockingRefund }, status)
+      : { allowed: true as const }
     if (!change.allowed) {
       return NextResponse.json({ error: change.reason }, { status: 409 })
     }
@@ -140,6 +167,9 @@ export async function PATCH(request: Request) {
         { status: 409 }
       )
     }
+
+    // Closing an order returns its stock, so refresh the cached catalogue.
+    if (status === 'Cancelled' || status === 'Returned') scheduleProductsRevalidation()
 
     return NextResponse.json({ success: true, tracking_url: tracking_url ?? null })
   } catch (err) {

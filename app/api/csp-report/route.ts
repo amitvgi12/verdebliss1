@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { reportError } from '@/lib/observability'
+import { isRateLimited } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,11 +25,37 @@ const CSP_REPORT_KEYS = new Set([
   'violated-directive',
 ])
 
+/** Reads at most `limit` bytes; null when the body is larger. */
+async function readBodyUpTo(request: Request, limit: number): Promise<string | null> {
+  if (Number(request.headers.get('content-length')) > limit) return null
+  if (!request.body) return ''
+
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > limit) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
 export async function POST(request: Request) {
   try {
-    const raw = await request.text()
-    if (raw.length > MAX_REPORT_BYTES) {
-      reportError('csp_report_rejected', { reason: 'payload_too_large', bytes: raw.length })
+    // Anyone can post here and every report can become an ops alert.
+    if (await isRateLimited(request, 'csp_report', 30, 60)) {
+      return new NextResponse(null, { status: 204 })
+    }
+
+    const raw = await readBodyUpTo(request, MAX_REPORT_BYTES)
+    if (raw === null) {
+      reportError('csp_report_rejected', { reason: 'payload_too_large' })
       return new NextResponse(null, { status: 204 })
     }
 

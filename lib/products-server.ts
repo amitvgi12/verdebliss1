@@ -15,7 +15,8 @@ export interface ApprovedReview {
   verified_purchase?: boolean | null
   review_source?: 'verified_purchase' | 'organic' | 'sampling' | 'pr_unit' | null
   source_disclosure?: string | null
-  profiles?: { full_name?: string | null } | null
+  /** First name + initial, stored at submission and approved with the review. */
+  display_name?: string | null
 }
 
 export interface ReviewAggregate {
@@ -148,7 +149,18 @@ async function fetchProductFromDb(idOrSlug: string): Promise<Product | null> {
   return null
 }
 
-export function getProductServer(idOrSlug: string): Promise<Product | null> {
+/**
+ * Unknown identifiers are answered from the cached catalogue. A lookup for each
+ * one would let anybody create endless cache entries and database queries.
+ */
+export async function getProductServer(idOrSlug: string): Promise<Product | null> {
+  const catalogue = await getProductsServer()
+  if (
+    catalogue.length > 0 &&
+    !catalogue.some((product) => product.slug === idOrSlug || product.id === idOrSlug)
+  ) {
+    return null
+  }
   return unstable_cache(() => fetchProductFromDb(idOrSlug), [`product-v1-${idOrSlug}`], {
     revalidate: PRODUCT_CATALOGUE_REVALIDATE_SECONDS,
     tags: ['products', `product-${idOrSlug}`],
@@ -166,7 +178,7 @@ export async function getApprovedReviewsServer(
     const { data, error } = await supabase
       .from('reviews')
       .select(
-        'id, rating, title, body, created_at, verified_purchase, review_source, source_disclosure, profiles(full_name)'
+        'id, rating, title, body, created_at, verified_purchase, review_source, source_disclosure, display_name'
       )
       .eq('product_id', productId)
       .eq('approved', true)

@@ -14,10 +14,12 @@ afterEach(() => {
 // VB-07 — COD velocity / RTO abuse controls.
 describe('COD velocity controls', () => {
   it('allows a first-time COD buyer', () => {
-    expect(assessCodVelocity({ recent_orders: 0, open_orders: 0, failed_orders: 0 })).toMatchObject({
-      decision: 'allow',
-      allowed: true,
-    })
+    expect(assessCodVelocity({ recent_orders: 0, open_orders: 0, failed_orders: 0 })).toMatchObject(
+      {
+        decision: 'allow',
+        allowed: true,
+      }
+    )
   })
 
   it('blocks outright once prior deliveries have failed', () => {
@@ -27,11 +29,23 @@ describe('COD velocity controls', () => {
     expect(result.flags).toContain('cod_prior_failed_deliveries')
   })
 
-  it('routes too many concurrently open COD orders to manual review, not a block', () => {
+  // Manual review still reserves stock, so it did not stop one buyer from holding
+  // the catalogue with unpaid orders. The limit has to refuse the next order.
+  it('refuses another COD order while too many are open', () => {
     const result = assessCodVelocity({ recent_orders: 3, open_orders: 3, failed_orders: 0 })
-    expect(result.decision).toBe('manual_review')
-    expect(result.allowed).toBe(true)
+    expect(result.decision).toBe('block')
+    expect(result.allowed).toBe(false)
     expect(result.flags).toContain('cod_open_order_limit')
+    expect(assessCodVelocity({ recent_orders: 2, open_orders: 2, failed_orders: 0 }).allowed).toBe(
+      true
+    )
+  })
+
+  it('gives one reason for every history refusal, so it discloses nothing', () => {
+    const open = assessCodVelocity({ recent_orders: 3, open_orders: 3, failed_orders: 0 })
+    const failed = assessCodVelocity({ recent_orders: 3, open_orders: 0, failed_orders: 3 })
+    expect(open.reason).toBe(failed.reason)
+    expect(open.reason).not.toMatch(/undelivered|previous|open order/i)
   })
 
   it('flags high recent volume even when nothing is still open', () => {

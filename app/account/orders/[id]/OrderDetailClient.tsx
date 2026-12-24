@@ -57,6 +57,7 @@ const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
   Cancelled: { bg: '#F5F5F5', color: '#666' },
   'Cancellation Requested': { bg: '#FFF0ED', color: '#8B3A24' },
   Refunded: { bg: '#EDF4FB', color: '#1A5276' },
+  Returned: { bg: '#F5F5F5', color: '#666' },
 }
 
 function statusStyle(status: string) {

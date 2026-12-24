@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { SITE_URL } from '@/lib/seo'
 
 export const NEWSLETTER_CONFIRMATION_DAYS = 7
 
@@ -16,8 +17,16 @@ export function newsletterConfirmationExpiresAt(now = new Date()): string {
   return expires.toISOString()
 }
 
+/**
+ * Origin for links and redirects. In production it is always the canonical
+ * site: the request URL can carry another host, which must not end up in mail.
+ */
+export function newsletterOrigin(requestUrl: string): string {
+  return process.env.NODE_ENV === 'production' ? SITE_URL : new URL(requestUrl).origin
+}
+
 export function newsletterConfirmationUrl(requestUrl: string, token: string): string {
-  const url = new URL('/api/newsletter/confirm', requestUrl)
+  const url = new URL('/api/newsletter/confirm', newsletterOrigin(requestUrl))
   url.searchParams.set('token', token)
   return url.toString()
 }

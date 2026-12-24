@@ -50,6 +50,16 @@ export async function sendOrderConfirmationEmail(data: OrderEmailData): Promise<
 
 // ─── HTML template ───────────────────────────────────────────────────────────
 
+/** Every buyer- or gateway-supplied string goes through this before the HTML. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 interface TemplateData extends OrderEmailData {
   shortId: string
   invoiceUrl: string
@@ -57,15 +67,21 @@ interface TemplateData extends OrderEmailData {
 }
 
 function buildHtml(d: TemplateData): string {
-  const firstName = d.address.name.split(' ')[0]
+  const firstName = escapeHtml(d.address.name.split(' ')[0])
   const date = new Date().toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   })
 
-  const addr = d.address
-  const addrLine = [addr.line1, addr.line2].filter(Boolean).join(', ')
+  const addr = {
+    name: escapeHtml(d.address.name),
+    line: escapeHtml([d.address.line1, d.address.line2].filter(Boolean).join(', ')),
+    city: escapeHtml(d.address.city),
+    state: escapeHtml(d.address.state),
+    pincode: escapeHtml(d.address.pincode),
+    phone: escapeHtml(d.address.phone),
+  }
 
   const sans = `-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Helvetica Neue',Arial,sans-serif`
   const serif = `Georgia,'Times New Roman',serif`
@@ -75,7 +91,7 @@ function buildHtml(d: TemplateData): string {
       (item, i, arr) => `
     <tr>
       <td style="padding:11px 0;${i < arr.length - 1 ? 'border-bottom:1px solid #f0ebe3;' : ''}vertical-align:top">
-        <p style="margin:0 0 2px;font-size:14px;font-weight:600;color:#2d3a2e;font-family:${sans}">${item.name}</p>
+        <p style="margin:0 0 2px;font-size:14px;font-weight:600;color:#2d3a2e;font-family:${sans}">${escapeHtml(item.name)}</p>
         <p style="margin:0;font-size:12px;color:#7a8a7b;font-family:${sans}">Qty: ${item.qty}&nbsp;&nbsp;·&nbsp;&nbsp;&#8377;${item.price.toLocaleString('en-IN')} each</p>
       </td>
       <td style="padding:11px 0;${i < arr.length - 1 ? 'border-bottom:1px solid #f0ebe3;' : ''}text-align:right;vertical-align:top">
@@ -182,7 +198,7 @@ function buildHtml(d: TemplateData): string {
                         </td>
                         <td style="text-align:right;padding-left:12px">
                           <p style="margin:0 0 3px;font-size:11px;letter-spacing:1.5px;color:#7a8a7b;text-transform:uppercase;font-family:${sans}">Status</p>
-                          <p style="margin:0;font-size:15px;font-weight:600;color:#4a7c59;font-family:${sans}">${d.status}</p>
+                          <p style="margin:0;font-size:15px;font-weight:600;color:#4a7c59;font-family:${sans}">${escapeHtml(d.status)}</p>
                         </td>
                       </tr>
                     </table>
@@ -247,12 +263,12 @@ function buildHtml(d: TemplateData): string {
                         <td width="50%" style="padding-right:20px">
                           <p style="margin:0 0 8px;font-size:11px;letter-spacing:1.5px;color:#7a8a7b;text-transform:uppercase;font-family:${sans}">Shipping To</p>
                           <p style="margin:0 0 3px;font-size:14px;font-weight:600;color:#2d3a2e;font-family:${sans}">${addr.name}</p>
-                          <p style="margin:0;font-size:13px;color:#5a6a5b;line-height:1.6;font-family:${sans}">${addrLine}<br/>${addr.city}, ${addr.state} ${addr.pincode}<br/>${addr.phone}</p>
+                          <p style="margin:0;font-size:13px;color:#5a6a5b;line-height:1.6;font-family:${sans}">${addr.line}<br/>${addr.city}, ${addr.state} ${addr.pincode}<br/>${addr.phone}</p>
                         </td>
                         <td width="50%" style="padding-left:20px;border-left:1px solid #e5e0d6">
                           <p style="margin:0 0 8px;font-size:11px;letter-spacing:1.5px;color:#7a8a7b;text-transform:uppercase;font-family:${sans}">Payment</p>
-                          <p style="margin:0 0 3px;font-size:14px;font-weight:600;color:#2d3a2e;font-family:${sans}">${d.paymentMethod}</p>
-                          <p style="margin:0;font-size:11px;color:#a8b3a4;word-break:break-all;font-family:${sans}">Ref: ${d.paymentId}</p>
+                          <p style="margin:0 0 3px;font-size:14px;font-weight:600;color:#2d3a2e;font-family:${sans}">${escapeHtml(d.paymentMethod)}</p>
+                          <p style="margin:0;font-size:11px;color:#a8b3a4;word-break:break-all;font-family:${sans}">Ref: ${escapeHtml(d.paymentId)}</p>
                         </td>
                       </tr>
                     </table>
@@ -334,15 +350,6 @@ export interface OrderCancelledEmailData {
   email: string
   name: string
   reason: string
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 }
 
 /**

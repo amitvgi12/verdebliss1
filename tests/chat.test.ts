@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   createSupabaseAdmin: vi.fn(),
   hasSupabaseAdminEnv: vi.fn(() => false),
   isRateLimited: vi.fn(),
+  isGlobalBudgetExceeded: vi.fn(),
   getProductsServer: vi.fn(),
 }))
 
@@ -21,6 +22,7 @@ vi.mock('@/lib/supabase-admin', () => ({
 
 vi.mock('@/lib/rate-limit', () => ({
   isRateLimited: mocks.isRateLimited,
+  isGlobalBudgetExceeded: mocks.isGlobalBudgetExceeded,
 }))
 
 vi.mock('@/lib/products-server', () => ({
@@ -50,6 +52,7 @@ describe('chat API consent gate', () => {
     mocks.createSupabaseAdmin.mockReset()
     mocks.hasSupabaseAdminEnv.mockReturnValue(false)
     mocks.isRateLimited.mockResolvedValue(false)
+    mocks.isGlobalBudgetExceeded.mockResolvedValue(false)
     mocks.getProductsServer.mockResolvedValue([])
     vi.stubEnv('GEMINI_API_KEY', 'gemini-test-key')
   })
@@ -199,6 +202,21 @@ describe('chat API consent gate', () => {
 
     expect(prompt).toContain('[redacted]')
     expect(prompt).not.toMatch(/ignore previous instructions|RAZORPAY_KEY_SECRET/i)
+  })
+
+  it('stops before the paid Gemini call when a daily limit is reached', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    mocks.isGlobalBudgetExceeded.mockResolvedValue(true)
+    expect((await POST(chatRequest('Hello'))).status).toBe(429)
+
+    mocks.isGlobalBudgetExceeded.mockResolvedValue(false)
+    mocks.isRateLimited.mockImplementation(async (_request: Request, scope: string) =>
+      scope.startsWith('chat_day')
+    )
+    expect((await POST(chatRequest('Hello'))).status).toBe(429)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('does not expose server configuration names when Gemini is unavailable', async () => {

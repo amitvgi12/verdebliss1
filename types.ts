@@ -105,5 +105,7 @@ export interface WishlistState {
   ids: string[]
   toggle: (productId: string, userId?: string | null) => Promise<void>
   load: (userId?: string | null) => Promise<void>
+  /** Empties the list in this browser only; the saved wishlist is untouched. */
+  clear: () => void
   has: (id: string) => boolean
 }

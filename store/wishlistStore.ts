@@ -3,6 +3,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { WishlistState } from '@/types'
 
+let loadGeneration = 0
+
 export const useWishlistStore = create<WishlistState>()(
   persist(
     (set, get) => ({
@@ -27,9 +29,16 @@ export const useWishlistStore = create<WishlistState>()(
       },
       load: async (userId) => {
         if (!userId) return
+        const generation = (loadGeneration += 1)
         const supabase = await getSupabase()
         const { data } = await supabase.from('wishlist').select('product_id').eq('user_id', userId)
-        if (data) set({ ids: data.map((x) => String(x.product_id)) })
+        // Ignore a reply that arrives after a sign-out or an account switch.
+        if (data && generation === loadGeneration)
+          set({ ids: data.map((x) => String(x.product_id)) })
+      },
+      clear: () => {
+        loadGeneration += 1
+        set({ ids: [] })
       },
       has: (id) => get().ids.includes(id),
     }),

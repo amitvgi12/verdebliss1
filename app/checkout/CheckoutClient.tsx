@@ -22,6 +22,8 @@ import { BUSINESS_COMPLIANCE } from '@/constants/businessCompliance'
 import { useCartStore, selectItemCount } from '@/store/cartStore'
 import { useProducts } from '@/hooks/useProducts'
 import { hasProductPrice } from '@/lib/pricing'
+import { isValidEmail } from '@/lib/email'
+import { clearGuestCheckoutDraft, GUEST_CHECKOUT_ADDRESS_KEY } from '@/lib/checkout-draft'
 import Steps from './_components/Steps'
 import AddressStep from './_components/AddressStep'
 import ReviewStep from './_components/ReviewStep'
@@ -174,8 +176,6 @@ function userFacingCheckoutError(error: unknown): string {
   return message || 'Checkout request failed. Please try again.'
 }
 
-const GUEST_CHECKOUT_ADDRESS_KEY = 'verdebliss-checkout-address'
-
 type SavedAddress = Pick<CheckoutForm, 'line1' | 'line2' | 'city' | 'state' | 'pincode'>
 
 function buildBaseCheckoutForm(profileName?: string | null, email?: string | null): CheckoutForm {
@@ -316,6 +316,7 @@ export default function Checkout() {
 
     async function hydrateAddress() {
       if (user?.id) {
+        clearGuestCheckoutDraft()
         const { supabase } = await import('@/lib/supabase')
         const { data } = await supabase
           .from('addresses')
@@ -371,9 +372,7 @@ export default function Checkout() {
     setCodVerificationRequired(Boolean(result.verificationRequired))
     setStatus('success')
     clearCart()
-    if (!user?.id && typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(GUEST_CHECKOUT_ADDRESS_KEY)
-    }
+    clearGuestCheckoutDraft()
     setLoading(false)
     setPaymentAction(null)
   }
@@ -414,7 +413,7 @@ export default function Checkout() {
     const e: CheckoutErrors = {}
     if (!form.name.trim()) e.name = 'Full name is required'
     if (!form.email.trim()) e.email = 'Email is required'
-    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Enter a valid email'
+    else if (!isValidEmail(form.email.trim())) e.email = 'Enter a valid email'
     if (!form.phone.trim()) e.phone = 'Phone number is required'
     else if (!/^\d{10}$/.test(form.phone.replace(/\s/g, '')))
       e.phone = 'Enter a 10-digit phone number'

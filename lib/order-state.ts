@@ -21,6 +21,8 @@ export const ORDER_STATUS = {
   cancellationRequested: 'Cancellation Requested',
   cancelled: 'Cancelled',
   refunded: 'Refunded',
+  /** Parcel came back undelivered (refused, unreachable, return to origin). */
+  returned: 'Returned',
 } as const
 
 export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS]
@@ -41,13 +43,21 @@ const STAFF_TRANSITIONS: Record<string, readonly string[]> = {
   [ORDER_STATUS.processing]: [ORDER_STATUS.shipped],
   [ORDER_STATUS.codReview]: [ORDER_STATUS.codPending],
   [ORDER_STATUS.codPending]: [ORDER_STATUS.shipped],
-  [ORDER_STATUS.shipped]: [ORDER_STATUS.outForDelivery, ORDER_STATUS.delivered],
-  [ORDER_STATUS.outForDelivery]: [ORDER_STATUS.delivered],
-  // Customer asked to cancel but dispatch could not be stopped.
+  [ORDER_STATUS.shipped]: [
+    ORDER_STATUS.outForDelivery,
+    ORDER_STATUS.delivered,
+    ORDER_STATUS.returned,
+  ],
+  [ORDER_STATUS.outForDelivery]: [ORDER_STATUS.delivered, ORDER_STATUS.returned],
+  // Customer asked to cancel: closed as Cancelled when dispatch was stopped, or
+  // the parcel's real progress is recorded when it was not. 'Refunded' is set by
+  // the database when the refund is completed, never by hand here.
   [ORDER_STATUS.cancellationRequested]: [
     ORDER_STATUS.shipped,
     ORDER_STATUS.outForDelivery,
     ORDER_STATUS.delivered,
+    ORDER_STATUS.returned,
+    ORDER_STATUS.cancelled,
   ],
 }
 
@@ -150,7 +160,13 @@ export type StaffStatusChange =
   | { allowed: true; paymentStatus?: string }
 
 export function decideStaffStatusChange(
-  order: { status?: string | null; payment_status?: string | null },
+  order: {
+    status?: string | null
+    payment_status?: string | null
+    shipped_at?: string | null
+    /** A refund that is open or completed exists for the order. */
+    hasBlockingRefund?: boolean
+  },
   target: string
 ): StaffStatusChange {
   const from = clean(order.status)
@@ -169,6 +185,39 @@ export function decideStaffStatusChange(
   // Verifying a flagged COD order clears it for dispatch.
   if (from === ORDER_STATUS.codReview && target === ORDER_STATUS.codPending) {
     return { allowed: true, paymentStatus: 'cod_pending' }
+  }
+
+  const hasLeftWarehouse = IN_TRANSIT.has(from) || Boolean(order.shipped_at)
+
+  // Closing an order returns its stock (apply_order_lifecycle trigger), so the
+  // status has to match where the goods are.
+  if (target === ORDER_STATUS.cancelled && hasLeftWarehouse) {
+    return {
+      allowed: false,
+      reason: 'This order has already shipped. Use "Returned" once the parcel is back.',
+    }
+  }
+  if (target === ORDER_STATUS.returned && !hasLeftWarehouse) {
+    return {
+      allowed: false,
+      reason: 'This order has not shipped. Use "Cancelled" to close it.',
+    }
+  }
+  if (target === ORDER_STATUS.cancelled || target === ORDER_STATUS.returned) {
+    // No cash will be collected for a COD order. Money already taken online
+    // stays 'paid' until its refund is completed.
+    return isOnlinePayment(paymentStatus)
+      ? { allowed: true }
+      : { allowed: true, paymentStatus: 'cancelled' }
+  }
+
+  // Do not send goods for an order whose money is going back. Once the parcel is
+  // on its way, staff must still be able to record what happens to it.
+  if (SHIPPING_STATUSES.has(target) && !hasLeftWarehouse && order.hasBlockingRefund) {
+    return {
+      allowed: false,
+      reason: 'This order has an open or completed refund. Reject the refund before dispatch.',
+    }
   }
 
   // Never dispatch an order whose money is not secured: an 'authorized'

@@ -147,6 +147,8 @@ export default function ChatBot() {
   const [awaitingAiConsent, setAwaitingAiConsent] = useState(false)
   const [pendingAiMessages, setPendingAiMessages] = useState<ChatTurn[] | null>(null)
   const endRef = useRef<HTMLDivElement | null>(null)
+  // Identifies the current conversation; a reply for an earlier one is dropped.
+  const conversationRef = useRef(0)
 
   /* ── Welcome message depends on auth state ─────────────────────── */
   const welcomeMsg = useCallback(() => {
@@ -158,6 +160,8 @@ export default function ChatBot() {
 
   /* Reset messages when auth state changes */
   useEffect(() => {
+    conversationRef.current += 1
+    setLoading(false)
     setMsgs([{ role: 'assistant' as const, content: welcomeMsg() }])
     setAwaitingAiConsent(false)
     setPendingAiMessages(null)
@@ -186,12 +190,15 @@ export default function ChatBot() {
 
   const requestAiReply = useCallback(
     async (conversation: ChatTurn[], visibleBase: ChatTurn[] = conversation) => {
+      const conversationId = conversationRef.current
+      const isCurrent = () => conversationRef.current === conversationId
       setLoading(true)
 
       try {
         const { supabase } = await import('@/lib/supabase')
         const { data: sessionData } = await supabase.auth.getSession()
         const token = sessionData.session?.access_token
+        if (!isCurrent()) return
 
         const res = await fetch('/api/chat', {
           method: 'POST',
@@ -205,6 +212,7 @@ export default function ChatBot() {
         })
 
         const data = await res.json()
+        if (!isCurrent()) return
 
         if (!res.ok) {
           console.error('[ChatBot] API error', res.status, data)
@@ -220,6 +228,7 @@ export default function ChatBot() {
           setMsgs([...visibleBase, { role: 'assistant' as const, content: reply }])
         }
       } catch (err) {
+        if (!isCurrent()) return
         console.error('[ChatBot] Network error', err)
         setMsgs([
           ...visibleBase,
@@ -229,7 +238,7 @@ export default function ChatBot() {
           },
         ])
       } finally {
-        setLoading(false)
+        if (isCurrent()) setLoading(false)
       }
     },
     []

@@ -45,8 +45,10 @@ Package manager: npm. Production truth: `main` branch.
 - **Order transitions have one home.** Allowed status moves live in
   `lib/order-state.ts` (cancel route, staff route, account UI). Side-effects every
   writer must get — COD `paid` on delivery, loyalty credit on entering `paid`,
-  reversal on Cancelled/Refunded — live in the `apply_order_lifecycle` DB trigger.
-  Don't re-implement points logic in routes; it would double-credit.
+  reversal on Cancelled/Refunded/Returned, stock return — live in the
+  `apply_order_lifecycle` DB trigger. Setting `refunds.status` to `completed` moves the
+  order to Refunded (`apply_refund_completion`). Don't re-implement points or stock
+  logic in routes; it would double-credit.
 - **No Sentry SDK.** `@sentry/nextjs` destabilised build tracing and was removed
   on purpose. Alerts reach humans via `OPS_ALERT_WEBHOOK_URL`
   (`lib/alert-webhook.ts`) plus the `uptime` job in `scheduled-tasks.yml`.

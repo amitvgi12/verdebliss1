@@ -1,5 +1,15 @@
 export const REFUND_WINDOW_DAYS = 14
 export const OPEN_REFUND_STATUSES = ['requested', 'reviewing', 'approved'] as const
+/** Money returned. `completed` is the value to use; `refunded` is accepted for old rows. */
+export const COMPLETED_REFUND_STATUSES = ['completed', 'refunded'] as const
+/**
+ * One of these refunds exists: no second request, no dispatch. A rejected
+ * refund is the only outcome that frees the order again.
+ */
+export const BLOCKING_REFUND_STATUSES = [
+  ...OPEN_REFUND_STATUSES,
+  ...COMPLETED_REFUND_STATUSES,
+] as const
 export const REFUND_ELIGIBLE_PAYMENT_STATUSES = ['paid', 'cod_pending'] as const
 export const REFUND_INELIGIBLE_ORDER_STATUSES = [
   'Cancelled',
@@ -52,6 +62,11 @@ export function getRefundIneligibilityReason(
     )
   ) {
     return 'This order is not eligible for a new refund request'
+  }
+
+  // Nothing has been collected for a COD order until the parcel is handed over.
+  if (order.payment_status === 'cod_pending' && String(order.status ?? '').trim() !== 'Delivered') {
+    return 'Cash on Delivery orders can be refunded only after delivery. You can cancel the order from My Account.'
   }
 
   const windowStart = refundWindowStart(order)

@@ -1,10 +1,29 @@
 'use client'
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
+import { clearGuestCheckoutDraft } from '@/lib/checkout-draft'
+import { useWishlistStore } from '@/store/wishlistStore'
 import type { AuthState } from '@/types'
 
 const AUTH_INIT_TIMEOUT_MS = 8000
 let authListenerAttached = false
+
+/** Personal data of the signed-in customer that lives outside this store. */
+function clearCustomerData() {
+  useWishlistStore.getState().clear()
+  clearGuestCheckoutDraft()
+}
+
+/** Deletes the session that supabase-js keeps under `sb-<project>-auth-token`. */
+function removeStoredSession() {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (/^sb-.+-auth-token/.test(key)) window.localStorage.removeItem(key)
+    }
+  } catch {
+    // Storage can be blocked by the browser; then no session was stored either.
+  }
+}
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -22,11 +41,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           set({ recoveryMode: true })
         }
 
+        const previousUserId = get().user?.id
+        const userChanged = previousUserId !== undefined && previousUserId !== session?.user?.id
+        // Also runs for a sign-out or account switch made in another tab.
+        if (userChanged) clearCustomerData()
+
         if (session?.user) {
           set({
             user: session.user,
             loading: false,
             initializationError: null,
+            ...(userChanged ? { profile: null } : {}),
           })
           setTimeout(() => {
             void get().fetchProfile(session.user.id)
@@ -64,7 +89,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   fetchProfile: async (userId) => {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single()
-    if (data) set({ profile: data })
+    // The reply can arrive after a sign-out or an account switch.
+    if (data && get().user?.id === userId) set({ profile: data })
   },
 
   signIn: async (email, password) => {
@@ -109,8 +135,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    await supabase.auth.signOut()
-    set({ user: null, profile: null })
+    // When the server call fails (offline, 5xx), supabase-js returns an error and
+    // keeps the session in the browser, for every scope. Remove it here, so the
+    // page never says "signed out" while the next visitor is still signed in.
+    const failed = await supabase.auth.signOut().then(
+      (result) => Boolean(result?.error),
+      () => true
+    )
+    if (failed) removeStoredSession()
+    if (get().user) clearCustomerData()
+    set({ user: null, profile: null, recoveryMode: false })
   },
 
   refreshProfile: async () => {

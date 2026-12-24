@@ -7,6 +7,7 @@ import {
   normalizeCart,
   persistOrder,
   validateAddress,
+  type CheckoutAddress,
   type NormalizedCartItem,
 } from '@/lib/commerce'
 import {
@@ -25,6 +26,7 @@ import {
 import { turnstileFailureMessage, verifyTurnstileFromRequest } from '@/lib/turnstile'
 import { scheduleProductsRevalidation } from '@/lib/revalidate-products'
 import { sendOrderConfirmationEmail } from '@/lib/order-email'
+import { reportError } from '@/lib/observability'
 
 // Collapse rapid double-submits of the same COD cart into a single order.
 // A prepaid checkout is deduped by its stable Razorpay order id, but a COD
@@ -37,18 +39,53 @@ import { sendOrderConfirmationEmail } from '@/lib/order-email'
 // the same cart minutes later create a new order.
 const COD_IDEMPOTENCY_WINDOW_MS = 5 * 60_000
 
-function codIdempotencyRef(email: string, items: NormalizedCartItem[], total: number): string {
+function codIdempotencyRef(
+  userId: string | null,
+  address: CheckoutAddress,
+  items: NormalizedCartItem[],
+  total: number
+): string {
   const bucket = Math.floor(Date.now() / COD_IDEMPOTENCY_WINDOW_MS)
   const cart = items
     .map((item) => `${item.id}:${item.qty}`)
     .sort()
     .join(',')
+  // The whole buyer identity, not only the email: two different buyers with the
+  // same cart must never resolve to one order. JSON keeps the fields apart.
+  const buyer = [
+    userId,
+    address.name,
+    address.email,
+    address.phone,
+    address.line1,
+    address.line2 ?? '',
+    address.city,
+    address.state,
+    address.pincode,
+  ].map((value) => (value ?? '').toLowerCase().replace(/\s+/g, ' ').trim())
   const digest = createHash('sha256')
-    .update(`${email}|${cart}|${total}|${bucket}`)
+    .update(JSON.stringify([buyer, cart, total, bucket]))
     .digest('hex')
     .slice(0, 12)
     .toUpperCase()
   return `COD-${bucket.toString(36).toUpperCase()}-${digest}`
+}
+
+interface CodBuyer {
+  id: string
+  email?: string | null
+  email_confirmed_at?: string | null
+}
+
+/**
+ * Anyone can type another person's phone or email, so orders found through the
+ * contact alone say little about this buyer. A buyer who is signed in with the
+ * same, confirmed email is judged on their own open and recent orders only.
+ */
+function hasVerifiedContact(user: CodBuyer | null, address: CheckoutAddress): boolean {
+  return Boolean(
+    user?.email && user.email_confirmed_at && user.email.toLowerCase() === address.email
+  )
 }
 
 /**
@@ -57,7 +94,10 @@ function codIdempotencyRef(email: string, items: NormalizedCartItem[], total: nu
  * (that decision lives in assessCodVelocity), which is the pairing we want —
  * unavailable history is not evidence of fraud.
  */
-async function loadCodVelocity(phone: string, email: string): Promise<CodRiskAssessment | null> {
+async function loadCodVelocity(
+  address: CheckoutAddress,
+  user: CodBuyer | null
+): Promise<CodRiskAssessment | null> {
   try {
     // Inside the try on purpose: this guard must fail open like everything else
     // in here. A throw from the env check would otherwise escape to the route's
@@ -65,12 +105,15 @@ async function loadCodVelocity(phone: string, email: string): Promise<CodRiskAss
     if (!hasSupabaseAdminEnv()) return null
     const supabase = createSupabaseAdmin()
     const { data, error } = await supabase.rpc('check_cod_velocity', {
-      p_phone: phone,
-      p_email: email,
+      p_phone: address.phone,
+      p_email: address.email,
       p_window_days: 30,
+      p_user_id: user?.id ?? null,
+      p_own_orders_only: hasVerifiedContact(user, address),
     })
     if (error) {
-      console.warn('[checkout/cod] velocity check unavailable:', error.message)
+      // Fail open, but loudly: without this check nothing limits COD holds.
+      reportError('cod_velocity_check_unavailable', { reason: error.message })
       return null
     }
     const counts = (Array.isArray(data) ? data[0] : data) as CodVelocityCounts | undefined
@@ -117,9 +160,7 @@ export async function POST(request: Request) {
     const baseRisk = assessCodRisk(address, totals, items)
     // Skip the history lookup when the order is already refused — no point
     // paying for a query whose answer cannot change the outcome.
-    const velocityRisk = baseRisk.allowed
-      ? await loadCodVelocity(address.phone, address.email)
-      : null
+    const velocityRisk = baseRisk.allowed ? await loadCodVelocity(address, user) : null
     const codRisk = velocityRisk ? mergeCodAssessments(baseRisk, velocityRisk) : baseRisk
 
     if (!codRisk.allowed) {
@@ -130,13 +171,13 @@ export async function POST(request: Request) {
     }
 
     const manualReview = codRisk.decision === 'manual_review'
-    const codRef = codIdempotencyRef(address.email, items, totals.total)
+    const requestRef = codIdempotencyRef(user?.id ?? null, address, items, totals.total)
     const order = await persistOrder({
       userId: user?.id ?? null,
       status: manualReview ? 'COD Verification Required' : 'COD Pending',
       paymentStatus: manualReview ? 'cod_review' : 'cod_pending',
       paymentMethod: 'Cash on Delivery',
-      paymentId: codRef,
+      paymentId: requestRef,
       paymentOrderId: null,
       address,
       items,
@@ -149,6 +190,8 @@ export async function POST(request: Request) {
         risk_flags: codRisk.flags,
       },
     })
+
+    const codRef = order.paymentId ?? requestRef
 
     // A deduped resubmit returns the existing order — don't re-revalidate or send
     // a second confirmation email for what is the same COD order.

@@ -9,25 +9,46 @@ import {
   newsletterConfirmationExpiresAt,
   newsletterConfirmationUrl,
 } from '@/lib/newsletter-confirmation'
+import { isValidEmail } from '@/lib/email'
+import { PublicError, publicErrorMessage } from '@/lib/public-error'
 
-const EMAIL_RE = /\S+@\S+\.\S+/
+/** At most one confirmation mail per address in this window. */
+const RESEND_COOLDOWN_MS = 60 * 60_000
+
+interface ConsentRow {
+  id: string
+  consented: boolean | null
+  confirmation_sent_at?: string | null
+}
+
+/**
+ * One answer for every address: new, pending, cooling down or already
+ * subscribed. A different answer would tell any visitor who is subscribed.
+ */
+function signupAccepted(devDetails: Record<string, unknown> = {}) {
+  return NextResponse.json({
+    ok: true,
+    stored: true,
+    status: 'confirmation_required',
+    ...(process.env.NODE_ENV === 'production' ? {} : devDetails),
+  })
+}
 
 export async function POST(request: Request) {
   try {
     const csrfFailure = requireSameOriginRequest(request)
     if (csrfFailure) return csrfFailure
 
-    const body = await request.json()
-    const email = String(body?.email ?? '')
-      .trim()
-      .toLowerCase()
-
-    if (await isRateLimited(request, 'newsletter', 5, 60, email || null)) {
+    // IP only: counting the typed address here would let anyone lock another
+    // person out. Mail per address is bounded by RESEND_COOLDOWN_MS below.
+    if (await isRateLimited(request, 'newsletter', 5, 60)) {
       return NextResponse.json(
         { error: 'Too many requests. Please try again shortly.' },
         { status: 429 }
       )
     }
+
+    const body = await request.json()
 
     // Bot defence: Turnstile + honeypot.
     const turnstile = await verifyTurnstileFromRequest(request, body)
@@ -38,11 +59,14 @@ export async function POST(request: Request) {
       )
     }
 
+    const email = String(body?.email ?? '')
+      .trim()
+      .toLowerCase()
     const source = String(body?.source ?? 'homepage_newsletter').slice(0, 100)
     const honeypot = String(body?.website ?? '').trim()
 
     if (honeypot) return NextResponse.json({ ok: true })
-    if (!EMAIL_RE.test(email) || email.length > 200) throw new Error('Please enter a valid email')
+    if (!isValidEmail(email)) throw new PublicError('Please enter a valid email')
 
     if (!hasSupabaseAdminEnv()) {
       if (process.env.NODE_ENV === 'production') {
@@ -64,48 +88,73 @@ export async function POST(request: Request) {
     const supabase = createSupabaseAdmin()
     const { data: existing, error: existingError } = await supabase
       .from('customer_consents')
-      .select('consented')
+      .select('id, consented, confirmation_sent_at')
       .eq('email', email)
       .eq('consent_type', 'newsletter')
       .maybeSingle()
 
     if (existingError) throw new Error(existingError.message)
 
-    if (existing?.consented) {
-      return NextResponse.json({ ok: true, stored: true, status: 'already_confirmed' })
+    const row = existing as ConsentRow | null
+    if (row?.consented) return signupAccepted()
+
+    const lastSentAt = Date.parse(String(row?.confirmation_sent_at ?? ''))
+    if (Number.isFinite(lastSentAt) && Date.now() - lastSentAt < RESEND_COOLDOWN_MS) {
+      return signupAccepted()
     }
 
     const token = createNewsletterConfirmationToken()
     const confirmationUrl = newsletterConfirmationUrl(request.url, token)
 
-    const { error } = await supabase.from('customer_consents').upsert(
-      {
-        email,
-        consent_type: 'newsletter',
-        source,
-        consented: false,
-        consented_at: null,
-        revoked_at: null,
-        confirmation_token_hash: hashNewsletterConfirmationToken(token),
-        confirmation_sent_at: new Date().toISOString(),
-        confirmation_expires_at: newsletterConfirmationExpiresAt(),
-      },
-      { onConflict: 'email,consent_type' }
-    )
+    const tokenHash = hashNewsletterConfirmationToken(token)
+    const pendingConfirmation = {
+      confirmation_token_hash: tokenHash,
+      confirmation_sent_at: new Date().toISOString(),
+      confirmation_expires_at: newsletterConfirmationExpiresAt(),
+    }
+
+    // Nobody has proved they own this mailbox yet, so an existing row keeps its
+    // consent history (a recorded withdrawal included) until the owner confirms.
+    const { error } = row
+      ? await supabase
+          .from('customer_consents')
+          .update(pendingConfirmation)
+          .eq('id', row.id)
+          .eq('consented', false)
+      : await supabase.from('customer_consents').upsert(
+          {
+            email,
+            consent_type: 'newsletter',
+            source,
+            consented: false,
+            ...pendingConfirmation,
+          },
+          // A concurrent first sign-up won the insert: keep its row and token.
+          { onConflict: 'email,consent_type', ignoreDuplicates: true }
+        )
 
     if (error) throw new Error(error.message)
 
-    const emailResult = await sendNewsletterConfirmation(email, confirmationUrl)
-    return NextResponse.json({
-      ok: true,
-      stored: true,
-      status: 'confirmation_required',
-      confirmationSent: emailResult.sent,
-      ...(process.env.NODE_ENV === 'production' ? {} : { confirmationUrl }),
-    })
+    try {
+      const emailResult = await sendNewsletterConfirmation(email, confirmationUrl)
+      return signupAccepted({ confirmationSent: emailResult.sent, confirmationUrl })
+    } catch (sendError) {
+      // No mail went out, so the cooldown must not block the next attempt.
+      await supabase
+        .from('customer_consents')
+        .update({ confirmation_sent_at: null })
+        .eq('confirmation_token_hash', tokenHash)
+      throw sendError
+    }
   } catch (error) {
+    if (!(error instanceof PublicError)) console.error('[newsletter]', error)
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unable to subscribe' },
+      {
+        error: publicErrorMessage(
+          error,
+          'Unable to subscribe right now. Please try again shortly.'
+        ),
+      },
       { status: 400 }
     )
   }
@@ -131,7 +180,7 @@ async function sendNewsletterConfirmation(email: string, confirmationUrl: string
   })
 
   if (!response.ok) {
-    throw new Error('Unable to send confirmation email. Please try again shortly.')
+    throw new PublicError('Unable to send confirmation email. Please try again shortly.')
   }
 
   return { sent: true }

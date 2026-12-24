@@ -7,7 +7,11 @@ import {
   getUserFromAuthorizationHeader,
   hasSupabaseAdminEnv,
 } from '@/lib/supabase-admin'
-import { getRefundIneligibilityReason, OPEN_REFUND_STATUSES } from '@/lib/refunds'
+import {
+  BLOCKING_REFUND_STATUSES,
+  COMPLETED_REFUND_STATUSES,
+  getRefundIneligibilityReason,
+} from '@/lib/refunds'
 
 export async function POST(request: Request) {
   try {
@@ -58,12 +62,18 @@ export async function POST(request: Request) {
       .from('refunds')
       .select('id, status')
       .eq('order_id', orderId)
-      .in('status', OPEN_REFUND_STATUSES)
+      .in('status', [...BLOCKING_REFUND_STATUSES])
+      .limit(1)
       .maybeSingle()
 
     if (existingError) throw new Error(existingError.message)
-    if (existing)
-      throw new CheckoutValidationError('A refund request is already open for this order')
+    if (existing) {
+      throw new CheckoutValidationError(
+        (COMPLETED_REFUND_STATUSES as readonly string[]).includes(String(existing.status))
+          ? 'This order has already been refunded'
+          : 'A refund request is already open for this order'
+      )
+    }
 
     const { error } = await supabase.from('refunds').insert({
       user_id: user.id,

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   requireSameOriginRequest: vi.fn(),
@@ -27,7 +27,10 @@ vi.mock('@/lib/supabase-admin', () => ({
   createSupabaseAdmin: () => ({ from: mocks.from }),
 }))
 
-import { GET as confirmNewsletter } from '@/app/api/newsletter/confirm/route'
+import {
+  GET as openConfirmPage,
+  POST as confirmNewsletter,
+} from '@/app/api/newsletter/confirm/route'
 import { POST as subscribeNewsletter } from '@/app/api/newsletter/route'
 
 describe('newsletter double opt-in', () => {
@@ -39,6 +42,11 @@ describe('newsletter double opt-in', () => {
     mocks.isRateLimited.mockResolvedValue(false)
     mocks.verifyTurnstileFromRequest.mockResolvedValue({ ok: true })
     mocks.hasSupabaseAdminEnv.mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   it('stores newsletter signup as pending confirmation, not immediate consent', async () => {
@@ -60,25 +68,65 @@ describe('newsletter double opt-in', () => {
       consent_type: 'newsletter',
       source: 'homepage_newsletter',
       consented: false,
-      consented_at: null,
-      revoked_at: null,
     })
     expect(String(mocks.capturedUpsert?.confirmation_token_hash)).toHaveLength(64)
     expect(mocks.capturedUpsert?.confirmation_expires_at).toBeTruthy()
   })
 
-  it('does not reset an already-confirmed subscriber', async () => {
-    mocks.from.mockReturnValue(newsletterTable({ existing: { consented: true } }))
+  it('answers the same for a new, a pending and a confirmed address', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEWSLETTER_CONFIRMATION_WEBHOOK_URL', 'https://mail.example/send')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}'))
+    )
+    const answers: unknown[] = []
+    for (const existing of [
+      null,
+      { id: 'c1', consented: false, confirmation_sent_at: new Date().toISOString() },
+      { id: 'c1', consented: true },
+    ]) {
+      mocks.from.mockReturnValue(newsletterTable({ existing }))
+      const response = await subscribeNewsletter(makePostRequest({ email: 'a@example.com' }))
+      answers.push([response.status, await response.json()])
+    }
 
-    const response = await subscribeNewsletter(makePostRequest({ email: 'kavya@verdebliss.test' }))
+    expect(answers[1]).toEqual(answers[0])
+    expect(answers[2]).toEqual(answers[0])
+    // Only the new address gets a mail: the pending one is inside the cooldown.
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a recorded withdrawal until the mailbox owner confirms', async () => {
+    mocks.from.mockReturnValue(newsletterTable({ existing: { id: 'c1', consented: false } }))
+
+    await subscribeNewsletter(makePostRequest({ email: 'a@example.com' }))
+
+    expect(mocks.capturedUpsert).toBeNull()
+    expect(Object.keys(mocks.capturedUpdate ?? {}).sort()).toEqual([
+      'confirmation_expires_at',
+      'confirmation_sent_at',
+      'confirmation_token_hash',
+    ])
+  })
+
+  it('records nothing when a mail scanner opens the confirmation link', async () => {
+    const response = await openConfirmPage(new Request(`${CONFIRM_URL}?token=${TOKEN}`))
 
     expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toMatchObject({
-      ok: true,
-      stored: true,
-      status: 'already_confirmed',
-    })
-    expect(mocks.capturedUpsert).toBeNull()
+    expect(response.headers.get('content-type')).toContain('text/html')
+    expect(await response.text()).toContain('method="post"')
+    expect(mocks.from).not.toHaveBeenCalled()
+  })
+
+  it('never reflects a malformed token into the confirmation page', async () => {
+    const response = await openConfirmPage(
+      new Request(
+        `${CONFIRM_URL}?token=${encodeURIComponent('"><script>alert(1)</script>'.repeat(2))}`
+      )
+    )
+    expect(response.status).toBe(303)
+    expect(response.headers.get('location')).toContain('newsletter=invalid')
   })
 
   it('confirms a pending newsletter token and clears the token hash', async () => {
@@ -92,12 +140,10 @@ describe('newsletter double opt-in', () => {
     )
 
     const response = await confirmNewsletter(
-      new Request(
-        'https://www.verdebliss.com/api/newsletter/confirm?token=test-token-value-long-enough'
-      )
+      new Request(CONFIRM_URL, { method: 'POST', body: new URLSearchParams({ token: TOKEN }) })
     )
 
-    expect(response.status).toBe(307)
+    expect(response.status).toBe(303)
     expect(response.headers.get('location')).toContain('newsletter=confirmed')
     expect(mocks.capturedUpdate).toMatchObject({
       consented: true,
@@ -109,6 +155,9 @@ describe('newsletter double opt-in', () => {
     expect(mocks.capturedUpdate?.confirmed_at).toBeTruthy()
   })
 })
+
+const CONFIRM_URL = 'https://www.verdebliss.com/api/newsletter/confirm'
+const TOKEN = 'test-token-value-long-enough'
 
 function makePostRequest(body: Record<string, unknown>) {
   return new Request('https://www.verdebliss.com/api/newsletter', {
@@ -125,7 +174,7 @@ function newsletterTable({
   existing,
   confirmationRow,
 }: {
-  existing?: { consented: boolean } | null
+  existing?: { id: string; consented: boolean; confirmation_sent_at?: string } | null
   confirmationRow?: Record<string, unknown> | null
 }) {
   return {
@@ -136,7 +185,8 @@ function newsletterTable({
     }),
     update: vi.fn((row: Record<string, unknown>) => {
       mocks.capturedUpdate = row
-      return { eq: vi.fn(async () => ({ error: null })) }
+      const chain = Object.assign(Promise.resolve({ error: null }), { eq: () => chain })
+      return chain
     }),
   }
 }

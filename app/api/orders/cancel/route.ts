@@ -9,7 +9,7 @@ import {
   getUserFromAuthorizationHeader,
   hasSupabaseAdminEnv,
 } from '@/lib/supabase-admin'
-import { OPEN_REFUND_STATUSES } from '@/lib/refunds'
+import { BLOCKING_REFUND_STATUSES } from '@/lib/refunds'
 import { decideCustomerCancellation } from '@/lib/order-state'
 
 interface OrderRow {
@@ -92,8 +92,8 @@ export async function POST(request: Request) {
     // Only pre-dispatch COD orders return their stock now. Prepaid and
     // already-dispatched orders restock when staff confirm the 'Cancellation
     // Requested' state — see the restock_order_inventory migration notes.
-    // Best-effort: a restock failure must not undo the customer's
-    // cancellation, so it is reported, not thrown.
+    // The apply_order_lifecycle trigger restocks in the same transaction as the
+    // status change; this idempotent call only covers a database without it.
     if (decision.restock) {
       const { error: restockError } = await supabase.rpc('restock_order_inventory', {
         p_order_id: typedOrder.id,
@@ -114,7 +114,8 @@ export async function POST(request: Request) {
         .from('refunds')
         .select('id, status')
         .eq('order_id', typedOrder.id)
-        .in('status', [...OPEN_REFUND_STATUSES])
+        .in('status', [...BLOCKING_REFUND_STATUSES])
+        .limit(1)
         .maybeSingle()
 
       if (existingRefundError) throw new Error(existingRefundError.message)
