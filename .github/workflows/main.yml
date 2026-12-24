@@ -244,11 +244,25 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
       - id: deploy
         run: echo "preview_url=$(vercel deploy --prebuilt --force --token=${{ secrets.VERCEL_TOKEN }})" >> $GITHUB_OUTPUT
+      # Before the checks below, so a failed check does not hide the link.
+      - uses: actions/github-script@v9
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.preview_url }}
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner, repo: context.repo.repo,
+              body: `🌿 **Preview:** ${process.env.PREVIEW_URL}`
+            })
       # Revalidate the preview deployment's ISR cache so any compliance-identity
       # env vars baked at preview-build time are refreshed in the served HTML.
-      # Soft-fail: preview REVALIDATE_SECRET may legitimately differ from prod.
+      # Soft-fail: preview REVALIDATE_SECRET may legitimately differ from prod,
+      # and a preview was built a minute ago, so its cache cannot be stale.
       - name: Revalidate ISR cache (preview)
+        continue-on-error: true
         env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           DEPLOY_URL: ${{ steps.deploy.outputs.preview_url }}
           MIN_REVALIDATED_PRODUCTS: '0'
@@ -262,17 +276,10 @@ jobs:
       # consistency across the served preview HTML.
       - name: Smoke test (preview — sitemap-wide served HTML)
         env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           SMOKE_URL: ${{ steps.deploy.outputs.preview_url }}
           EXPECTED_BUILD_SHA: ${{ github.sha }}
         run: node scripts/smoke-test.mjs
-      - uses: actions/github-script@v9
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner, repo: context.repo.repo,
-              body: `🌿 **Preview:** ${{ steps.deploy.outputs.preview_url }}`
-            })
 
   predeploy-production-gates:
     name: Predeploy Production Gates
@@ -373,8 +380,23 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-      - run: npm ci
+      # Lighthouse writes its request headers into a report that anyone can open,
+      # so it must not get the bypass secret. On a protected preview it would only
+      # measure Vercel's login page.
+      - name: Check that the preview is public
+        id: preview
+        env:
+          BASE: ${{ needs.deploy-preview.outputs.preview_url }}
+        run: |
+          if curl -sS -m 20 -o /dev/null -D - "${BASE}/" | grep -qi '^x-build-sha:'; then
+            echo "public=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Lighthouse did not run: the preview is not public (Vercel Deployment Protection)."
+          fi
+      - if: steps.preview.outputs.public == 'true'
+        run: npm ci
       - name: Run Lighthouse CI against preview
+        if: steps.preview.outputs.public == 'true'
         run: |
           BASE="${{ needs.deploy-preview.outputs.preview_url }}"
           npx lhci autorun \
@@ -389,7 +411,7 @@ jobs:
           # token as LHCI_GITHUB_APP_TOKEN in repository secrets.
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.preview.outputs.public == 'true'
         with:
           name: lighthouse-report
           path: .lighthouseci/

@@ -1,4 +1,6 @@
-/* global process, console, fetch, URL */
+/* global process, console, URL */
+import { createSiteFetch, fail } from './site-fetch.mjs'
+
 /**
  * Post-deploy revalidation trigger.
  *
@@ -13,6 +15,7 @@
  *   DEPLOY_URL                  — base URL of the deployment to revalidate (required)
  *   REVALIDATE_SECRET           — must match the server-side REVALIDATE_SECRET (required)
  *   MIN_REVALIDATED_PRODUCTS    — optional minimum PDP count expected from the API
+ *   VERCEL_AUTOMATION_BYPASS_SECRET — optional; needed for a protected preview
  *
  * IMPORTANT: A CDN cache purge alone does NOT fix stale ISR HTML.  A full
  * rebuild/redeploy followed by this revalidation trigger is required.  See
@@ -31,12 +34,13 @@ if (!secret) {
   process.exit(1)
 }
 
+const siteFetch = createSiteFetch(baseUrl)
 const url = `${baseUrl}/api/revalidate`
 console.log(`Triggering revalidation: POST ${url}`)
 
 let response
 try {
-  response = await fetch(url, {
+  response = await siteFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -57,10 +61,8 @@ try {
 }
 
 if (!response.ok) {
-  console.error(`Error: revalidation returned HTTP ${response.status}`)
-  if (body.error) console.error(`Server message: ${body.error}`)
   if (body.failedPaths?.length) console.error(`Failed paths: ${body.failedPaths.join(', ')}`)
-  process.exit(1)
+  fail(`revalidation returned HTTP ${response.status}${body.error ? ` — ${body.error}` : ''}`)
 }
 
 console.log(
@@ -99,7 +101,7 @@ async function getSitemapRoutes(baseUrl) {
   const sitemapUrl = `${baseUrl}/sitemap.xml`
   let response
   try {
-    response = await fetch(sitemapUrl, { redirect: 'follow' })
+    response = await siteFetch(sitemapUrl, { redirect: 'follow' })
   } catch (err) {
     console.error(`Error: sitemap fetch failed — ${err.message}`)
     process.exit(1)

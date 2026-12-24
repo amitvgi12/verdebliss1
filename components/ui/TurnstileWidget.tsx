@@ -62,7 +62,8 @@ export default function TurnstileWidget({ onToken, onExpire, className }: Turnst
         widgetIdRef.current = window.turnstile.render(node, {
           sitekey: siteKey,
           theme: 'light',
-          size: 'normal',
+          // The normal widget is 300px wide and would overflow a narrow card.
+          size: node.clientWidth > 0 && node.clientWidth < 300 ? 'compact' : 'normal',
           appearance: 'always',
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onExpireRef.current?.(),

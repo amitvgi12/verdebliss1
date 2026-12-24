@@ -1,4 +1,6 @@
-/* global process, console, fetch, URL, setTimeout */
+/* global process, console, URL, setTimeout */
+import { createSiteFetch } from './site-fetch.mjs'
+
 /**
  * Post-deploy smoke test — sitemap-wide legal identity and build consistency check.
  *
@@ -26,6 +28,7 @@
  *   EXPECTED_BUILD_SHA  — optional exact x-build-sha value required on every page
  *   SMOKE_ROLLOUT_WAIT_MS — how long to wait, in total, for EXPECTED_BUILD_SHA to
  *                         be served before failing (default 90000)
+ *   VERCEL_AUTOMATION_BYPASS_SECRET — optional; needed for a protected preview
  *
  * Run this AFTER trigger-revalidate.mjs has completed successfully.
  * A CDN cache purge alone does NOT fix stale ISR HTML — run a revalidation
@@ -84,6 +87,7 @@ if (!baseUrl) {
   process.exit(1)
 }
 
+const siteFetch = createSiteFetch(baseUrl)
 const sitemapRoutes = await getSitemapRoutes(baseUrl)
 if (sitemapRoutes.length <= 3) {
   console.error(
@@ -105,7 +109,7 @@ const rolloutDeadline = expectedBuildSha ? Date.now() + rolloutWaitMs : 0
 
 async function fetchPage(url) {
   for (;;) {
-    const res = await fetch(url, { redirect: 'follow' })
+    const res = await siteFetch(url, { redirect: 'follow' })
     const buildSha = res.headers.get('x-build-sha')?.trim() ?? ''
     const isOldBuild = res.ok && buildSha && expectedBuildSha && buildSha !== expectedBuildSha
     if (!isOldBuild || Date.now() + ROLLOUT_POLL_MS > rolloutDeadline) return { res, buildSha }
@@ -199,7 +203,7 @@ async function getSitemapRoutes(baseUrl) {
   const sitemapUrl = `${baseUrl}/sitemap.xml`
   let xml
   try {
-    const response = await fetch(sitemapUrl, { redirect: 'follow' })
+    const response = await siteFetch(sitemapUrl, { redirect: 'follow' })
     if (!response.ok) {
       console.error(`Error: sitemap fetch returned HTTP ${response.status}`)
       process.exit(1)
@@ -233,7 +237,7 @@ async function checkProductPdpPricing(baseUrl) {
   const failures = []
   let listingHtml
   try {
-    const res = await fetch(`${baseUrl}/products`, { redirect: 'follow' })
+    const res = await siteFetch(`${baseUrl}/products`, { redirect: 'follow' })
     if (!res.ok) return [`/products — listing returned HTTP ${res.status}`]
     // React splits the ₹ symbol from the number with a comment node; strip it.
     listingHtml = (await res.text()).replaceAll('<!-- -->', '')
@@ -255,7 +259,7 @@ async function checkProductPdpPricing(baseUrl) {
 
     // (1) listing price === PDP price, and (2) PDP never renders "price unavailable".
     try {
-      const res = await fetch(`${baseUrl}/products/${slug}`, { redirect: 'follow' })
+      const res = await siteFetch(`${baseUrl}/products/${slug}`, { redirect: 'follow' })
       if (!res.ok) {
         failures.push(`/products/${slug} — PDP returned HTTP ${res.status}`)
       } else {
@@ -272,7 +276,7 @@ async function checkProductPdpPricing(baseUrl) {
 
     // (3) Product JSON-LD must carry a valid offer price equal to the listing price.
     try {
-      const res = await fetch(`${baseUrl}/api/schema/product/${slug}`, { redirect: 'follow' })
+      const res = await siteFetch(`${baseUrl}/api/schema/product/${slug}`, { redirect: 'follow' })
       if (!res.ok) {
         failures.push(`/api/schema/product/${slug} — no Product offer schema (HTTP ${res.status})`)
       } else {
@@ -307,7 +311,7 @@ async function checkInlineStructuredData(baseUrl) {
   // Resolve a real product slug from the listing for the PDP check.
   let firstSlug = null
   try {
-    const res = await fetch(`${baseUrl}/products`, { redirect: 'follow' })
+    const res = await siteFetch(`${baseUrl}/products`, { redirect: 'follow' })
     if (res.ok) {
       const html = (await res.text()).replaceAll('<!-- -->', '')
       firstSlug = html.match(/href="\/products\/([a-z0-9-]+)"/)?.[1] ?? null
@@ -329,7 +333,7 @@ async function checkInlineStructuredData(baseUrl) {
 
   for (const { path, needle, label } of targets) {
     try {
-      const res = await fetch(`${baseUrl}${path}`, { redirect: 'follow' })
+      const res = await siteFetch(`${baseUrl}${path}`, { redirect: 'follow' })
       if (!res.ok) {
         failures.push(`${path} — HTTP ${res.status}`)
         continue

@@ -62,14 +62,15 @@ export interface AuthState {
   recoveryMode: boolean
   init: () => Promise<void>
   fetchProfile: (id: string) => Promise<void>
-  signIn: (email: string, password: string) => Promise<unknown>
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<unknown>
   signUp: (
     email: string,
     password: string,
     fullName?: string,
-    skinType?: string
-  ) => Promise<unknown>
-  resetPassword: (email: string) => Promise<unknown>
+    skinType?: string,
+    captchaToken?: string
+  ) => Promise<{ session?: unknown }>
+  resetPassword: (email: string, captchaToken?: string) => Promise<unknown>
   updatePassword: (password: string) => Promise<unknown>
   clearRecoveryMode: () => void
   signInWithGoogle: () => Promise<void>

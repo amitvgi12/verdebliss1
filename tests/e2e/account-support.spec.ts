@@ -117,7 +117,9 @@ test.describe('account, support, and consent flows', () => {
     await page.getByRole('button', { name: 'Forgot your password?' }).click()
 
     await expect(
-      page.getByText('Password reset email sent. Check your inbox for the secure reset link.')
+      page.getByText(
+        'Password reset email sent. Open the link in this browser to set a new password.'
+      )
     ).toBeVisible()
   })
 
