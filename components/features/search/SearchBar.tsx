@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, ArrowRight, Clock } from 'lucide-react'
 import ProductImage from '@/components/ui/ProductImage'
 import { C } from '@/constants/theme'
+import { searchProducts } from '@/lib/product-search'
 import { productPath } from '@/lib/seo'
 import type { ProductSearchEntry } from '@/types'
 
@@ -28,30 +29,8 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
   const inputId = useId()
   const [cursor, setCursor] = useState(-1)
 
-  // Fuzzy match helper
-  const fuzzy = (str: string, pattern: string) => {
-    const s = str.toLowerCase()
-    const p = pattern.toLowerCase()
-    let si = 0
-    let pi = 0
-    let score = 0
-    while (si < s.length && pi < p.length) {
-      if (s[si] === p[pi]) {
-        score++
-        pi++
-      }
-      si++
-    }
-    return pi === p.length ? score / p.length : 0
-  }
-
   const term = q.trim()
-  const results: ProductSearchEntry[] =
-    term.length > 1
-      ? products
-          .filter((p) => fuzzy(`${p.name}${p.category ?? ''}${p.ingredient ?? ''}`, term) > 0.4)
-          .slice(0, 6)
-      : []
+  const results = term.length > 1 ? searchProducts(products, term).slice(0, 6) : []
 
   const saveRecent = (entry: string) => {
     const updated = [entry, ...recent.filter((r: string) => r !== entry)].slice(0, 5)

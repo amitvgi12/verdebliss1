@@ -1,19 +1,27 @@
 'use strict'
 
-// Local defaults — overridden in CI via --collect.url flags pointing at the
-// Vercel preview URL. Run locally with: npm start && npm run lhci
+// Measures a production build on this machine: `npm run build`, then
+// `npm run lhci`, which starts and stops the server itself. The CI job does the
+// same. It does not measure Vercel previews: they are protected, and the bypass
+// secret must not end up in a report (Lighthouse records request headers).
 module.exports = {
   ci: {
     collect: {
       numberOfRuns: 3,
+      startServerCommand: 'npm run start -- --hostname 127.0.0.1 --port 3000',
+      startServerReadyPattern: 'Ready in',
+      startServerReadyTimeout: 30000,
       url: [
-        'http://localhost:3000/',
-        'http://localhost:3000/products',
-        'http://localhost:3000/products/bakuchiol-renewal-serum',
-        'http://localhost:3000/account',
-        'http://localhost:3000/quiz',
+        'http://127.0.0.1:3000/',
+        'http://127.0.0.1:3000/products',
+        'http://127.0.0.1:3000/products/bakuchiol-renewal-serum',
+        'http://127.0.0.1:3000/account',
+        'http://127.0.0.1:3000/quiz',
       ],
       settings: {
+        // Neither exists in CI, where failed requests would count as console
+        // errors: scripts that only Vercel serves, and the placeholder database.
+        blockedUrlPatterns: ['*/_vercel/*', 'https://placeholder.supabase.co/*'],
         onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
         formFactor: 'mobile',
         screenEmulation: {
@@ -55,9 +63,9 @@ module.exports = {
       },
     },
     upload: {
-      // Free ephemeral storage — reports expire after 30 days.
-      // Replace with lhci server or Lighthouse CI GitHub App for persistent history.
-      target: 'temporary-public-storage',
+      // Reports stay in the workflow run (artifact "lighthouse-report").
+      target: 'filesystem',
+      outputDir: '.lighthouseci/report',
     },
   },
 }

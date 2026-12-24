@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { NEWSLETTER_CONFIRMATION_DAYS } from '@/constants/newsletter'
 import { SITE_URL } from '@/lib/seo'
-
-export const NEWSLETTER_CONFIRMATION_DAYS = 7
 
 export function createNewsletterConfirmationToken(): string {
   return randomBytes(32).toString('base64url')

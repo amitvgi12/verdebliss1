@@ -106,6 +106,19 @@ test.describe('core accessibility surfaces', () => {
     await expectNoAxeViolations(page, ['nav', 'footer'])
   })
 
+  test('cookie banner on a first visit passes axe AA checks', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('region', { name: 'Privacy Overview' })).toBeVisible()
+    await expectNoAxeViolations(page, ['[aria-labelledby="cookie-preferences-title"]'])
+  })
+
+  test('newsletter confirmation message passes axe AA checks', async ({ page }) => {
+    await suppressCookieModal(page)
+    await page.goto('/?newsletter=expired')
+    await expect(page.locator('.newsletter-outcome')).toBeVisible()
+    await expectNoAxeViolations(page, ['.newsletter-outcome'])
+  })
+
   test('checkout address state passes axe AA checks', async ({ page }) => {
     await addCheckoutItem(page)
     await page.goto('/checkout')
