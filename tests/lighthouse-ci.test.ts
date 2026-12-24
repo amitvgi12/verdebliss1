@@ -31,6 +31,32 @@ describe('Lighthouse CI', () => {
   })
 })
 
+describe('Lighthouse rules', () => {
+  /** The pages on which a failing audit fails the job. */
+  const pagesFailingOn = (audit: string) =>
+    ci.collect.url
+      .filter((url: string) => {
+        const levels = ci.assert.assertMatrix
+          .filter((rule: { matchingUrlPattern: string }) =>
+            new RegExp(rule.matchingUrlPattern).test(url)
+          )
+          .map((rule: { assertions: Record<string, unknown> }) => rule.assertions[audit])
+        return levels.flat().includes('error')
+      })
+      .map((url: string) => new URL(url).pathname)
+
+  it('excuses only the pages that cannot pass', () => {
+    const pdp = '/products/bakuchiol-renewal-serum'
+    expect(pagesFailingOn('is-crawlable')).toEqual(['/', '/products', pdp, '/quiz'])
+    expect(pagesFailingOn('bf-cache')).toEqual(['/', '/products', pdp])
+  })
+
+  it.each(['largest-contentful-paint', 'cumulative-layout-shift', 'categories:accessibility'])(
+    'enforces %s on every page',
+    (audit) => expect(pagesFailingOn(audit)).toHaveLength(ci.collect.url.length)
+  )
+})
+
 describe('Lighthouse summary', () => {
   const entry = (over: Partial<ManifestEntry>): ManifestEntry => ({
     url: 'http://127.0.0.1:3000/quiz',

@@ -45,7 +45,7 @@ const POLICY_LINKS: Array<[string, string]> = [
 ]
 
 function ColHead({ children }: { children: React.ReactNode }) {
-  return <h3 className="footer-col-head">{children}</h3>
+  return <h2 className="footer-col-head">{children}</h2>
 }
 
 function LinkColumn({ title, links }: { title: string; links: Array<[string, string]> }) {

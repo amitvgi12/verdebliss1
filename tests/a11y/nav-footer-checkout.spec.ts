@@ -106,6 +106,18 @@ test.describe('core accessibility surfaces', () => {
     await expectNoAxeViolations(page, ['nav', 'footer'])
   })
 
+  // A best-practice rule, so the WCAG tags above skip it, but Lighthouse fails on it.
+  for (const path of ['/', '/products', '/account']) {
+    test(`headings on ${path} do not skip a level`, async ({ page }) => {
+      await suppressCookieModal(page)
+      await page.goto(path)
+      await expect(page.locator('h1').first()).toBeVisible()
+      await expect(page.getByRole('contentinfo')).toBeVisible()
+      const results = await new AxeBuilder({ page }).withRules(['heading-order']).analyze()
+      expect(results.violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([])
+    })
+  }
+
   test('cookie banner on a first visit passes axe AA checks', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('region', { name: 'Privacy Overview' })).toBeVisible()
