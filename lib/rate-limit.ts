@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { isIP } from 'node:net'
 import { Redis } from '@upstash/redis'
 import { createSupabaseAdmin, hasSupabaseAdminEnv } from '@/lib/supabase-admin'
 import { getClientIp } from '@/lib/client-ip'
@@ -153,6 +155,49 @@ async function distributedRedisLimit(
   }
 }
 
+/**
+ * The address block one visitor controls. An IPv6 customer gets at least a /64,
+ * so the full address would give one host 2^64 separate buckets. IPv4 (also in
+ * its IPv4-mapped IPv6 form) stays as the plain address.
+ */
+export function rateLimitIpKey(ip: string): string {
+  const address = ip.trim().toLowerCase().replace(/%.*$/, '')
+  if (isIP(address) !== 6) return address
+
+  // URL parsing gives the canonical compressed form: lower case, no dotted tail.
+  const canonical = new URL(`http://[${address}]/`).hostname.slice(1, -1)
+  const [head, tail] = canonical.split('::')
+  const left = head ? head.split(':') : []
+  const right = tail ? tail.split(':') : []
+  const groups =
+    tail === undefined
+      ? left
+      : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
+
+  if (groups.slice(0, 5).every((group) => group === '0') && groups[5] === 'ffff') {
+    const [high, low] = [parseInt(groups[6], 16), parseInt(groups[7], 16)]
+    return [high >> 8, high & 255, low >> 8, low & 255].join('.')
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`
+}
+
+/** Fixed-size key: caller-supplied identities are unbounded and personal data. */
+function identityKey(identity: string): string {
+  return createHash('sha256').update(identity).digest('hex').slice(0, 32)
+}
+
+/**
+ * Site-wide budget, not tied to a visitor. Use it to bound spend on a paid
+ * upstream; keep per-visitor limits in front so one client cannot drain it.
+ */
+export function isGlobalBudgetExceeded(
+  scope: string,
+  limit: number,
+  windowSeconds: number
+): Promise<boolean> {
+  return checkSingleKey(`${scope}:global`, limit, windowSeconds)
+}
+
 export async function isRateLimited(
   request: Request,
   scope: string,
@@ -160,7 +205,7 @@ export async function isRateLimited(
   windowSeconds = 60,
   additionalKey?: string | null
 ): Promise<boolean> {
-  const ip = getClientIp(request)
+  const ip = rateLimitIpKey(getClientIp(request))
   const ipKey = `${scope}:ip:${ip}`
 
   // IP gate first.
@@ -169,7 +214,7 @@ export async function isRateLimited(
   // If caller supplied an identity gate (user id, email, cart id), also throttle
   // by that — protects against IP rotation.
   if (additionalKey) {
-    const idKey = `${scope}:id:${additionalKey}`
+    const idKey = `${scope}:id:${identityKey(additionalKey)}`
     // Identity bucket is a bit more generous so legitimate users on shared IPs
     // are not collateral damage.
     if (await checkSingleKey(idKey, Math.max(limit, limit * 2), windowSeconds)) return true

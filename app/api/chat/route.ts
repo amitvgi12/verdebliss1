@@ -6,12 +6,14 @@
  *   - x-goog-api-key header auth
  *   - gemini-2.0-flash fallback on 5xx
  *   - Rate limiting per IP AND per user id (defence vs IP rotation)
+ *   - Daily per-visitor limits and a site-wide daily budget (Gemini is paid)
  *   - sanitiseContext() prevents PII overflow
  *   - sanitiseForPrompt() neutralises prompt-injection in DB-sourced strings
  *   - Same-origin only (CSRF defence)
  */
 import { NextResponse } from 'next/server'
-import { isRateLimited } from '@/lib/rate-limit'
+import { isGlobalBudgetExceeded, isRateLimited } from '@/lib/rate-limit'
+import { reportError } from '@/lib/observability'
 import { requireSameOriginRequest } from '@/lib/csrf'
 import {
   createSupabaseAdmin,
@@ -39,6 +41,10 @@ interface TrustedContext {
 
 const CATALOGUE_CACHE_TTL_MS = 60_000
 const GEMINI_THINKING_BUDGET = 512
+const DAY_SECONDS = 24 * 60 * 60
+/** Whole conversation, not one message: this is what each paid call sends. */
+const MAX_CONVERSATION_CHARS = 12_000
+const MAX_MESSAGES = 40
 const CHAT_SERVICE_UNAVAILABLE_ERROR =
   'AI support is temporarily unavailable. Please try again later.'
 let catalogueCache: { value: string; expiresAt: number } | null = null
@@ -70,7 +76,9 @@ function sanitiseForPrompt(input: string, maxLen: number): string {
 }
 
 function validateMessages(messages: unknown): messages is ChatMessage[] {
-  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) return false
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) {
+    return false
+  }
   return messages.every((m: unknown) => {
     if (!m || typeof m !== 'object') return false
     const message = m as Record<string, unknown>
@@ -82,6 +90,57 @@ function validateMessages(messages: unknown): messages is ChatMessage[] {
       message.content.length <= 2000
     )
   })
+}
+
+/**
+ * Keeps the newest messages that fit the size budget, so a long conversation
+ * continues with a shorter memory instead of failing.
+ */
+function trimConversation(messages: ChatMessage[]): ChatMessage[] {
+  let size = 0
+  let start = messages.length
+  while (start > 0 && size + messages[start - 1].content.length <= MAX_CONVERSATION_CHARS) {
+    start -= 1
+    size += messages[start].content.length
+  }
+  return messages.slice(start)
+}
+
+function dailyLimit(name: string, fallback: number): number {
+  const parsed = Number(process.env[name])
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
+/**
+ * Every reply is a paid Gemini call. The per-visitor limit comes first so one
+ * client cannot use up the shared budget, and guests have a budget of their own
+ * so a flood of guests does not take the chat away from signed-in customers.
+ */
+async function isDailyChatLimitReached(request: Request, userId: string | null) {
+  const perVisitor = userId
+    ? dailyLimit('CHAT_DAILY_LIMIT_USER', 200)
+    : dailyLimit('CHAT_DAILY_LIMIT_GUEST', 60)
+  const scope = userId ? 'chat_day_user' : 'chat_day_guest'
+  if (await isRateLimited(request, scope, perVisitor, DAY_SECONDS, userId)) return true
+
+  if (
+    !userId &&
+    (await isGlobalBudgetExceeded(
+      'chat_day_guest',
+      dailyLimit('CHAT_DAILY_BUDGET_GUEST', 1500),
+      DAY_SECONDS
+    ))
+  ) {
+    reportError('chat_daily_budget_reached', { audience: 'guest' })
+    return true
+  }
+  if (
+    await isGlobalBudgetExceeded('chat_day', dailyLimit('CHAT_DAILY_BUDGET', 4000), DAY_SECONDS)
+  ) {
+    reportError('chat_daily_budget_reached', { audience: 'all' })
+    return true
+  }
+  return false
 }
 
 function emptyContext(): TrustedContext {
@@ -310,10 +369,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const { messages } = (body ?? {}) as { messages?: unknown }
-  if (!validateMessages(messages)) {
+  const { messages: rawMessages } = (body ?? {}) as { messages?: unknown }
+  if (!validateMessages(rawMessages)) {
     return NextResponse.json({ error: 'Invalid messages array' }, { status: 400 })
   }
+  const messages = trimConversation(rawMessages)
 
   const needsOrderContext = conversationNeedsOrderContext(messages)
   const hasAuthorization = Boolean(request.headers.get('authorization'))
@@ -333,6 +393,15 @@ export async function POST(request: Request) {
   if (!apiKey) {
     console.error('[chat] GEMINI_API_KEY not set')
     return NextResponse.json({ error: CHAT_SERVICE_UNAVAILABLE_ERROR }, { status: 500 })
+  }
+
+  if (await isDailyChatLimitReached(request, user?.id ?? null)) {
+    return NextResponse.json(
+      {
+        error: `The chat has reached its limit for today. Please try again tomorrow or email ${BUSINESS_COMPLIANCE.emails.support}.`,
+      },
+      { status: 429 }
+    )
   }
 
   const ctx = await buildTrustedContext(request, needsOrderContext)

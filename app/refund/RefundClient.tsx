@@ -32,6 +32,8 @@ interface EligibleOrder {
   items?: EligibleOrderItem[] | null
 }
 
+const HISTORY_ERROR = 'We could not load your refund requests. Please refresh and try again.'
+
 export default function RefundClient() {
   const router = useRouter()
   const user = useAuthStore((s) => s.user)
@@ -74,12 +76,12 @@ export default function RefundClient() {
 
       if (error) {
         setRefunds([])
-        setHistoryError(error.message)
+        setHistoryError(HISTORY_ERROR)
       } else {
         setRefunds((data ?? []) as RefundRow[])
       }
-    } catch (error) {
-      setHistoryError(error instanceof Error ? error.message : String(error))
+    } catch {
+      setHistoryError(HISTORY_ERROR)
     } finally {
       setHistoryLoading(false)
     }

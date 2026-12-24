@@ -4,6 +4,9 @@ import { COD_MAX_TOTAL } from '@/constants/checkout'
 import { MAX_CART_ITEM_QTY } from '@/constants/cart'
 import { pointsForSubtotal } from '@/lib/loyalty'
 import { hasProductPrice } from '@/lib/pricing'
+import { isValidEmail } from '@/lib/email'
+import { PublicError } from '@/lib/public-error'
+import { reportError } from '@/lib/observability'
 import type { Product } from '@/types'
 import { createSupabaseAdmin, hasSupabaseAdminEnv } from '@/lib/supabase-admin'
 
@@ -23,7 +26,7 @@ export const CURRENCY = 'INR'
  * Supabase/DB errors, Razorpay API descriptions, env/config identifiers) can
  * never reach customer-facing output.
  */
-export class CheckoutValidationError extends Error {
+export class CheckoutValidationError extends PublicError {
   constructor(message: string) {
     super(message)
     this.name = 'CheckoutValidationError'
@@ -97,6 +100,8 @@ interface RazorpayPayment {
   status: string
   captured?: boolean
   method?: string | null
+  /** Unix time in seconds at which the customer started this payment. */
+  created_at?: number | null
 }
 
 const RAZORPAY_METHOD_LABELS: Record<string, string> = {
@@ -108,9 +113,16 @@ const RAZORPAY_METHOD_LABELS: Record<string, string> = {
   paylater: 'Pay Later',
 }
 
-const EMAIL_RE = /\S+@\S+\.\S+/
 const PHONE_RE = /^\d{10}$/
 const PIN_RE = /^\d{6}$/
+// Generous for real addresses; they bound what is stored, mailed and hashed.
+const ADDRESS_FIELD_LIMITS: ReadonlyArray<[keyof CheckoutAddress, string, number]> = [
+  ['name', 'Full name', 120],
+  ['line1', 'Address line 1', 200],
+  ['line2', 'Address line 2', 200],
+  ['city', 'City', 80],
+  ['state', 'State', 80],
+]
 export const PRODUCT_CATALOGUE_UNAVAILABLE_MESSAGE =
   'Product catalogue unavailable. Please try again shortly.'
 
@@ -151,8 +163,13 @@ export function validateAddress(raw: unknown): CheckoutAddress {
     pincode: asText(source.pincode),
   }
 
+  for (const [field, label, limit] of ADDRESS_FIELD_LIMITS) {
+    if ((address[field] ?? '').length > limit) {
+      throw new CheckoutValidationError(`${label} must be ${limit} characters or fewer`)
+    }
+  }
   if (!address.name) throw new CheckoutValidationError('Full name is required')
-  if (!EMAIL_RE.test(address.email)) throw new CheckoutValidationError('A valid email is required')
+  if (!isValidEmail(address.email)) throw new CheckoutValidationError('A valid email is required')
   if (!PHONE_RE.test(address.phone))
     throw new CheckoutValidationError('A valid 10-digit phone number is required')
   if (!address.line1) throw new CheckoutValidationError('Address line 1 is required')
@@ -187,6 +204,13 @@ export function validateCartItems(raw: unknown): IncomingCartItem[] {
 
   const merged = new Map<string, number>()
   for (const item of items) merged.set(item.id, (merged.get(item.id) ?? 0) + item.qty)
+  // Checked again after the merge: repeated lines of one product must not add up
+  // to more than the per-product limit.
+  for (const [id, qty] of merged) {
+    if (qty > MAX_CART_ITEM_QTY) {
+      throw new CheckoutValidationError(`Invalid quantity for product ${id}`)
+    }
+  }
   return [...merged.entries()].map(([id, qty]) => ({ id, qty }))
 }
 
@@ -449,19 +473,31 @@ export interface PersistedOrderResult {
   storage: 'supabase'
   idempotent?: boolean
   paymentMethod?: string | null
+  /** Reference the order is stored under. Differs from the input only for COD. */
+  paymentId?: string
 }
+
+/** The order is over (or ending): a new COD checkout must not resolve to it. */
+const ENDED_ORDER_STATUSES = new Set([
+  'Cancelled',
+  'Cancellation Requested',
+  'Refunded',
+  'Returned',
+])
+const MAX_COD_REFERENCE_ATTEMPTS = 5
 
 async function getExistingOrderByPaymentId(paymentId: string) {
   if (!paymentId || !hasSupabaseAdminEnv()) return null
   const supabase = createSupabaseAdmin()
   const { data, error } = await supabase
     .from('orders')
-    .select('id, points_earned, subtotal, shipping, total, payment_method, payment_status')
+    .select('id, status, points_earned, subtotal, shipping, total, payment_method, payment_status')
     .eq('payment_id', paymentId)
     .maybeSingle()
   if (error) return null
   return data as {
     id: string
+    status?: string | null
     points_earned?: number
     subtotal?: number
     shipping?: number
@@ -469,6 +505,30 @@ async function getExistingOrderByPaymentId(paymentId: string) {
     payment_method?: string | null
     payment_status?: string | null
   } | null
+}
+
+/**
+ * COD references are derived from the buyer and the cart, so the same cart
+ * ordered again after a cancellation gives the same reference. The ended order
+ * keeps that reference (unique index); the new order takes the next one. A
+ * Razorpay payment id is never changed: one payment makes at most one order.
+ */
+async function resolveOrderReference(paymentId: string) {
+  let existing = await getExistingOrderByPaymentId(paymentId)
+  if (!paymentId.startsWith('COD-')) return { paymentId, existing }
+
+  let reference = paymentId
+  for (let attempt = 2; attempt <= MAX_COD_REFERENCE_ATTEMPTS; attempt += 1) {
+    if (!existing || !ENDED_ORDER_STATUSES.has(existing.status ?? '')) break
+    reference = `${paymentId}-${attempt}`
+    existing = await getExistingOrderByPaymentId(reference)
+  }
+  if (existing && ENDED_ORDER_STATUSES.has(existing.status ?? '')) {
+    throw new CheckoutValidationError(
+      'This order was cancelled several times. Please wait a few minutes before ordering again.'
+    )
+  }
+  return { paymentId: reference, existing }
 }
 
 /**
@@ -503,7 +563,7 @@ export async function persistOrder(input: {
 }): Promise<PersistedOrderResult> {
   assertOrderItemsHavePrices(input.items)
 
-  const existing = await getExistingOrderByPaymentId(input.paymentId)
+  const { paymentId, existing } = await resolveOrderReference(input.paymentId)
   if (existing) {
     return {
       id: existing.id,
@@ -511,6 +571,7 @@ export async function persistOrder(input: {
       storage: 'supabase',
       idempotent: true,
       paymentMethod: existing.payment_method ?? null,
+      paymentId,
     }
   }
 
@@ -525,7 +586,7 @@ export async function persistOrder(input: {
     p_status: input.status,
     p_payment_status: input.paymentStatus,
     p_payment_method: input.paymentMethod,
-    p_payment_id: input.paymentId,
+    p_payment_id: paymentId,
     p_payment_order_id: input.paymentOrderId ?? null,
     p_address: {
       ...input.address,
@@ -544,7 +605,7 @@ export async function persistOrder(input: {
   })
 
   if (error) {
-    const duplicate = await getExistingOrderByPaymentId(input.paymentId)
+    const duplicate = await getExistingOrderByPaymentId(paymentId)
     if (duplicate) {
       return {
         id: duplicate.id,
@@ -552,6 +613,7 @@ export async function persistOrder(input: {
         storage: 'supabase',
         idempotent: true,
         paymentMethod: duplicate.payment_method ?? null,
+        paymentId,
       }
     }
     throw new Error(error.message)
@@ -565,6 +627,49 @@ export async function persistOrder(input: {
     pointsAwarded: Boolean(row.points_awarded),
     storage: 'supabase',
     idempotent: Boolean(row.idempotent),
+    paymentId,
+  }
+}
+
+/** Time for a customer who opened the payment form just before the expiry. */
+const LATE_PAYMENT_GRACE_MS = 15 * 60_000
+
+/**
+ * A Razorpay order stays payable after our session expires, so an old price or
+ * a withdrawn product can still be paid for. The money is real by then, so the
+ * order is recorded as usual, and staff are alerted before dispatch when the
+ * catalogue no longer matches what was paid. Never throws.
+ */
+async function reportLatePayment(
+  session: CheckoutSession,
+  payment: RazorpayPayment,
+  orderId: string
+) {
+  const startedAt = Number(payment.created_at) * 1000
+  const expiresAt = Date.parse(session.expires_at ?? '')
+  if (!(startedAt > expiresAt + LATE_PAYMENT_GRACE_MS)) return
+
+  try {
+    const products = await fetchProductsByIds(session.cart_snapshot.map((item) => item.id))
+    const currentPrice = new Map(products.map((product) => [product.id, Number(product.price)]))
+    const changed = session.cart_snapshot.filter((item) => currentPrice.get(item.id) !== item.price)
+    if (!changed.length) return
+    reportError('late_payment_catalogue_changed', {
+      orderId,
+      paymentId: payment.id,
+      sessionExpiredAt: session.expires_at,
+      items: changed.map((item) => ({
+        id: item.id,
+        paid: item.price,
+        current: currentPrice.get(item.id) ?? 'withdrawn',
+      })),
+    })
+  } catch (error) {
+    reportError('late_payment_check_failed', {
+      orderId,
+      paymentId: payment.id,
+      reason: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 
@@ -661,6 +766,8 @@ export async function completeRazorpayCheckout(input: {
       payment_id: input.razorpayPaymentId,
     })
     .eq('id', session.id)
+
+  if (!order.idempotent) await reportLatePayment(session, payment, order.id)
 
   return {
     orderId: order.id,

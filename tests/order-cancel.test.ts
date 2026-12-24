@@ -211,6 +211,7 @@ function createSupabaseMock({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data: existingRefund, error: null }),
   }
   const insert = vi.fn().mockResolvedValue({ error: null })
@@ -232,6 +233,7 @@ function createSupabaseMock({
         select: refundSelectBuilder.select,
         eq: refundSelectBuilder.eq,
         in: refundSelectBuilder.in,
+        limit: refundSelectBuilder.limit,
         maybeSingle: refundSelectBuilder.maybeSingle,
         insert: refundInsertBuilder.insert,
       }

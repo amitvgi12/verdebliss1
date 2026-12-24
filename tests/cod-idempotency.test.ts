@@ -48,7 +48,9 @@ vi.mock('@/lib/cod-risk', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/cod-risk')>()),
   assessCodRisk: mocks.assessCodRisk,
 }))
-vi.mock('@/lib/order-email', () => ({ sendOrderConfirmationEmail: mocks.sendOrderConfirmationEmail }))
+vi.mock('@/lib/order-email', () => ({
+  sendOrderConfirmationEmail: mocks.sendOrderConfirmationEmail,
+}))
 vi.mock('@/lib/revalidate-products', () => ({
   scheduleProductsRevalidation: mocks.scheduleProductsRevalidation,
 }))
@@ -97,6 +99,28 @@ describe('COD idempotency', () => {
     const secondRef = mocks.persistOrder.mock.calls[1][0].paymentId
     expect(firstRef).toMatch(/^COD-/)
     expect(secondRef).toBe(firstRef)
+  })
+
+  it('never gives two different buyers with the same cart one order reference', async () => {
+    mocks.persistOrder.mockResolvedValue({ id: 'order-1', pointsAwarded: false, idempotent: false })
+    const refs = new Set<string>()
+    for (const change of [
+      {},
+      { name: 'Ravi Rao' },
+      { phone: '9800011123' },
+      { line1: '14 Green Residency Lane' },
+      { pincode: '411002' },
+    ]) {
+      mocks.validateAddress.mockReturnValue({ ...ADDRESS, ...change })
+      await placeCod(codRequest())
+      refs.add(mocks.persistOrder.mock.lastCall![0].paymentId)
+    }
+    mocks.validateAddress.mockReturnValue(ADDRESS)
+    mocks.getUserFromAuthorizationHeader.mockResolvedValue({ id: 'user-1' })
+    await placeCod(codRequest())
+    refs.add(mocks.persistOrder.mock.lastCall![0].paymentId)
+
+    expect(refs.size).toBe(6)
   })
 
   it('does not send a second email or re-revalidate for a deduped resubmit', async () => {

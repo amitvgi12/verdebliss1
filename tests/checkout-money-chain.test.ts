@@ -25,6 +25,9 @@ vi.mock('@/lib/supabase-admin', () => ({
   hasSupabaseAdminEnv: vi.fn(() => true),
 }))
 
+vi.mock('@/lib/observability', () => ({ reportError: vi.fn() }))
+
+import { reportError } from '@/lib/observability'
 import { createSupabaseAdmin, hasSupabaseAdminEnv } from '@/lib/supabase-admin'
 import {
   amountInPaise,
@@ -32,6 +35,7 @@ import {
   createCheckoutSession,
   createRazorpayOrder,
   normalizeCart,
+  persistOrder,
   type CheckoutAddress,
 } from '@/lib/commerce'
 
@@ -163,6 +167,7 @@ function createStatefulSupabase() {
       const orderId = `order_db_${++orderSeq}`
       ordersByPaymentId.set(String(params.p_payment_id), {
         id: orderId,
+        status: params.p_status,
         payment_status: params.p_payment_status,
         points_earned: params.p_award_points ? params.p_points_to_earn : 0,
         subtotal: params.p_subtotal,
@@ -378,5 +383,73 @@ describe('checkout money-chain consistency (payment sandbox smoke)', () => {
     const rpc = supabase.getRpcParams()
     expect(rpc?.p_payment_status).toBe('paid')
     expect(rpc?.p_award_points).toBe(true)
+  })
+
+  it('gives a cart ordered again after a cancellation a new order, not the ended one', async () => {
+    const { supabase, items, totals } = await buildSession(1)
+    const input = {
+      userId: null,
+      status: 'COD Pending',
+      paymentStatus: 'cod_pending',
+      paymentMethod: 'Cash on Delivery',
+      paymentId: 'COD-TEST-1',
+      paymentOrderId: null,
+      address: ADDRESS,
+      items,
+      totals,
+      awardPoints: false,
+    }
+
+    const first = await persistOrder(input)
+    const doubleSubmit = await persistOrder(input)
+    expect(doubleSubmit).toMatchObject({ id: first.id, idempotent: true })
+
+    supabase.getOrder('COD-TEST-1')!.status = 'Cancelled'
+    const again = await persistOrder(input)
+    expect(again.id).not.toBe(first.id)
+    expect(again).toMatchObject({ idempotent: false, paymentId: 'COD-TEST-1-2' })
+  })
+
+  it('alerts staff when an expired session is paid at a price that has changed', async () => {
+    const pay = async (startedAt: number) => {
+      const { razorpayOrder, session } = await buildSession(1)
+      return completeRazorpayCheckout({
+        razorpayOrderId: razorpayOrder.id,
+        razorpayPaymentId: `pay_${startedAt}`,
+        payment: {
+          id: `pay_${startedAt}`,
+          amount: session.amount_paise,
+          currency: 'INR',
+          order_id: razorpayOrder.id,
+          status: 'captured',
+          created_at: startedAt,
+        },
+      })
+    }
+    const now = Math.floor(Date.now() / 1000)
+    const twoDaysLater = now + 2 * 24 * 60 * 60
+
+    await pay(now)
+    await pay(twoDaysLater) // late, but the price is still the same
+    expect(reportError).not.toHaveBeenCalled()
+
+    const fetchOrder = vi.mocked(fetch).getMockImplementation()!
+    const original = PRODUCT.price
+    vi.mocked(fetch).mockImplementation(async (...args) => {
+      const response = await fetchOrder(...args)
+      PRODUCT.price = original + 100 // the price rises after the order was opened
+      return response
+    })
+    try {
+      const completed = await pay(twoDaysLater + 1)
+      // The money is captured, so the order must exist all the same.
+      expect(completed.orderId).toMatch(/^order_db_/)
+      expect(reportError).toHaveBeenCalledWith(
+        'late_payment_catalogue_changed',
+        expect.objectContaining({ orderId: completed.orderId })
+      )
+    } finally {
+      PRODUCT.price = original
+    }
   })
 })

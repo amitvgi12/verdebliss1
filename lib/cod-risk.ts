@@ -1,4 +1,5 @@
 import { COD_MAX_TOTAL } from '@/constants/checkout'
+import { normalizeStateName, statesForPincode } from '@/lib/pincode-state'
 import type { CartTotals, CheckoutAddress, NormalizedCartItem } from '@/lib/commerce'
 
 export type CodRiskDecision = 'allow' | 'manual_review' | 'block'
@@ -36,11 +37,20 @@ export function assessCodPincode(pincode: string): CodRiskDecision {
   return 'allow'
 }
 
+/** Counts from the `check_cod_velocity` database function. */
 export interface CodVelocityCounts {
   recent_orders: number
   open_orders: number
+  /** Parcels that shipped and came back. Cancelled before dispatch is not one. */
   failed_orders: number
 }
+
+/**
+ * One text for every history-based refusal. It must not say why: the phone and
+ * email are not verified, so a reason would disclose another person's history.
+ */
+const HISTORY_REFUSAL =
+  'Cash on Delivery is not available for this order. Please sign in or use online payment.'
 
 /**
  * History-aware half of the COD decision. `assessCodRisk` is pure and can only
@@ -61,13 +71,20 @@ export function assessCodVelocity(counts: CodVelocityCounts): CodRiskAssessment 
     return {
       decision: 'block',
       allowed: false,
-      reason:
-        'Cash on Delivery is unavailable for this contact due to previous undelivered orders. Please use online payment.',
+      reason: HISTORY_REFUSAL,
       flags: ['cod_prior_failed_deliveries'],
     }
   }
 
-  if (counts.open_orders >= maxOpen) flags.push('cod_open_order_limit')
+  // Every open COD order holds stock without payment, so the limit refuses.
+  if (counts.open_orders >= maxOpen) {
+    return {
+      decision: 'block',
+      allowed: false,
+      reason: HISTORY_REFUSAL,
+      flags: ['cod_open_order_limit'],
+    }
+  }
   if (counts.recent_orders >= maxRecent) flags.push('cod_high_recent_volume')
 
   return flags.length
@@ -104,7 +121,7 @@ export function assessCodRisk(
 ): CodRiskAssessment {
   const flags: string[] = []
   const blockedPincodes = new Set(csvEnv('COD_BLOCKED_PINCODES'))
-  const blockedStates = new Set(csvEnv('COD_BLOCKED_STATES').map((state) => state.toLowerCase()))
+  const blockedStates = new Set(csvEnv('COD_BLOCKED_STATES').map(normalizeStateName))
   const line1Words = address.line1.split(/\s+/).filter(Boolean)
   const totalQuantity = items.reduce((sum, item) => sum + item.qty, 0)
 
@@ -126,7 +143,12 @@ export function assessCodRisk(
     }
   }
 
-  if (blockedStates.has(address.state.toLowerCase())) {
+  // The typed state is free text, so the PIN code has a say too. A prefix that
+  // only partly lies in a blocked state goes to review instead of a refusal.
+  const pincodeStates = statesForPincode(address.pincode)
+  const pincodeBlocked =
+    pincodeStates.length > 0 && pincodeStates.every((state) => blockedStates.has(state))
+  if (blockedStates.has(normalizeStateName(address.state)) || pincodeBlocked) {
     return {
       decision: 'block',
       allowed: false,
@@ -144,6 +166,7 @@ export function assessCodRisk(
     }
   }
 
+  if (pincodeStates.some((state) => blockedStates.has(state))) flags.push('blocked_state_border')
   if (usesReviewPincodePrefix(address.pincode)) flags.push('cod_serviceability_review')
   if (line1Words.length < 3 || address.line1.length < 14) flags.push('short_address_line')
   if (totalQuantity >= 6) flags.push('high_cod_item_quantity')

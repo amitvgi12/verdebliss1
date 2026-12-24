@@ -51,6 +51,34 @@ describe('staff status transitions', () => {
     expect(decideStaffStatusChange({ status, payment_status }, target).allowed).toBe(false)
   })
 
+  it('returns a parcel only after dispatch and cancels only before it', () => {
+    const cod = { payment_status: 'cod_pending' }
+    const shipped = { ...cod, status: 'Shipped', shipped_at: '2026-12-01T00:00:00Z' }
+    const stopped = { ...cod, status: 'Cancellation Requested', shipped_at: null }
+    const underway = { ...stopped, shipped_at: shipped.shipped_at }
+
+    expect(decideStaffStatusChange(shipped, 'Returned')).toEqual({
+      allowed: true,
+      paymentStatus: 'cancelled',
+    })
+    expect(decideStaffStatusChange(underway, 'Returned').allowed).toBe(true)
+    expect(decideStaffStatusChange(underway, 'Cancelled').allowed).toBe(false)
+    expect(decideStaffStatusChange(stopped, 'Cancelled').allowed).toBe(true)
+    expect(decideStaffStatusChange(stopped, 'Returned').allowed).toBe(false)
+    // Money taken online stays 'paid' until its refund is completed.
+    expect(decideStaffStatusChange({ ...stopped, payment_status: 'paid' }, 'Cancelled')).toEqual({
+      allowed: true,
+    })
+  })
+
+  it('refuses dispatch while a refund exists, but not updates to a sent parcel', () => {
+    const order = { status: 'Processing', payment_status: 'paid', hasBlockingRefund: true }
+    expect(decideStaffStatusChange(order, 'Shipped').allowed).toBe(false)
+    expect(
+      decideStaffStatusChange({ ...order, status: 'Shipped' }, 'Out for Delivery').allowed
+    ).toBe(true)
+  })
+
   it('clears cod_review to cod_pending when staff verify a flagged COD order', () => {
     expect(
       decideStaffStatusChange(

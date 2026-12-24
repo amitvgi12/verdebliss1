@@ -162,7 +162,9 @@ Run in Supabase SQL editor:
 -- 1. Main schema (idempotent — safe to rerun)
 \i supabase/schema.sql
 
--- 2. Optional demo data
+-- 2. Optional demo data, for a test project only. Never on production.
+set verdebliss.seed_target = 'test-project';
+set verdebliss.seed_password = '<12 characters or more>';
 \i supabase/seed_test_data.sql
 ```
 

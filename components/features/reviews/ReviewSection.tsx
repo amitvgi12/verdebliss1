@@ -19,7 +19,7 @@ interface ReviewRow {
   verified_purchase?: boolean | null
   review_source?: 'verified_purchase' | 'organic' | 'sampling' | 'pr_unit' | null
   source_disclosure?: string | null
-  profiles?: { full_name?: string | null } | null
+  display_name?: string | null
 }
 
 type ReviewForm = { rating: number; title: string; body: string }
@@ -57,7 +57,7 @@ export default function ReviewSection({
     const { data } = await supabase
       .from('reviews')
       .select(
-        'id, rating, title, body, created_at, verified_purchase, review_source, source_disclosure, profiles(full_name)'
+        'id, rating, title, body, created_at, verified_purchase, review_source, source_disclosure, display_name'
       )
       .eq('product_id', productId)
       .eq('approved', true)
@@ -416,9 +416,7 @@ export default function ReviewSection({
                   {r.source_disclosure}
                 </p>
               )}
-              <p style={{ fontSize: 12, color: C.light }}>
-                — {r.profiles?.full_name ?? 'Customer'}
-              </p>
+              <p style={{ fontSize: 12, color: C.light }}>— {r.display_name ?? 'Customer'}</p>
             </div>
           ))}
         </div>

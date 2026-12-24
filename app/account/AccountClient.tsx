@@ -543,6 +543,7 @@ const ORDER_STATUS_CHIP: Record<string, { bg: string; color: string }> = {
   'Out for Delivery': { bg: '#EBF0E9', color: '#2D4A32' },
   Cancelled: { bg: '#F5F5F5', color: '#666' },
   Refunded: { bg: '#EDF4FB', color: '#1A5276' },
+  Returned: { bg: '#F5F5F5', color: '#666' },
   'Cancellation Requested': { bg: '#FFF0ED', color: '#8B3A24' },
 }
 

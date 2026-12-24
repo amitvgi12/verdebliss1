@@ -16,6 +16,7 @@ interface RazorpayWebhookEntity {
   currency?: string
   status?: string
   method?: string | null
+  created_at?: number | null
 }
 
 function pickPaymentEntity(payload: Record<string, unknown>): RazorpayWebhookEntity | null {
@@ -97,6 +98,7 @@ export async function POST(request: Request) {
           status: payment?.status ?? 'captured',
           captured: payment?.status === 'captured',
           method: payment?.method ?? null,
+          created_at: payment?.created_at ?? null,
         },
         rawPaymentPayload: event,
       })

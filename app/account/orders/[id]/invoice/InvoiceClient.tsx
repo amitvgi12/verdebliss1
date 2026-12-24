@@ -68,21 +68,33 @@ export default function InvoiceClient({ orderId }: { orderId: string }) {
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [fetching, setFetching] = useState(true)
 
+  const userId = user?.id
+
   useEffect(() => {
     if (loading) return
-    if (!user) {
+    // Never keep the previous customer's invoice on screen: this also runs when
+    // the account changes or signs out in another tab.
+    setOrder(null)
+    setInvoice(null)
+    if (!userId) {
       setFetching(false)
       return
     }
+    let stale = false
+    setFetching(true)
     Promise.all([
-      supabase.from('orders').select('*').eq('id', orderId).eq('user_id', user.id).single(),
+      supabase.from('orders').select('*').eq('id', orderId).eq('user_id', userId).single(),
       supabase.from('invoices').select('*').eq('order_id', orderId).single(),
     ]).then(([{ data: orderData }, { data: invData }]) => {
+      if (stale) return
       if (orderData) setOrder(orderData as FullOrder)
       if (invData) setInvoice(invData as Invoice)
       setFetching(false)
     })
-  }, [orderId, user, loading])
+    return () => {
+      stale = true
+    }
+  }, [orderId, userId, loading])
 
   const handlePrint = () => {
     void supabase.rpc('record_invoice_download', { p_order_id: orderId })
@@ -107,7 +119,7 @@ export default function InvoiceClient({ orderId }: { orderId: string }) {
     )
   }
 
-  if (!order) {
+  if (!user || !order) {
     return (
       <div
         style={{
@@ -120,7 +132,7 @@ export default function InvoiceClient({ orderId }: { orderId: string }) {
           fontSize: 14,
         }}
       >
-        Invoice not found.
+        {user ? 'Invoice not found.' : 'Please sign in to view this invoice.'}
       </div>
     )
   }

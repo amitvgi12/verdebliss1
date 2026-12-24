@@ -90,6 +90,8 @@ export async function GET(request: Request) {
 
     expired += 1
 
+    // Normally a no-op: the apply_order_lifecycle trigger has already restocked
+    // in the same transaction as the update above.
     const { error: restockError } = await supabase.rpc('restock_order_inventory', {
       p_order_id: order.id,
     })

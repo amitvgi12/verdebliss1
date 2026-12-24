@@ -83,7 +83,9 @@ function stageTimestamp(stageKey: string, info: TrackingInfo): string {
 
 export default function DeliveryTracker({ info }: { info: TrackingInfo }) {
   const activeIdx = getActiveStageIndex(info.status)
-  const isCancelled = ['Cancelled', 'Refunded', 'Cancellation Requested'].includes(info.status)
+  const isCancelled = ['Cancelled', 'Refunded', 'Cancellation Requested', 'Returned'].includes(
+    info.status
+  )
 
   if (isCancelled) return null
 

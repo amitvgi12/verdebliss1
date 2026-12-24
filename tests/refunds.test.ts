@@ -108,6 +108,20 @@ describe('refund request API', () => {
     expect(supabase.insert).not.toHaveBeenCalled()
   })
 
+  it('rejects a second refund for an order that was already refunded', async () => {
+    const supabase = createSupabaseMock({
+      order: recentOrder,
+      existingRefund: { id: 'refund-1', status: 'completed' },
+    })
+    mocks.createSupabaseAdmin.mockReturnValue(supabase.client)
+
+    const response = await POST(makeRequest({ orderId: 'order-1', reason: validReason }))
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toMatch(/already been refunded/)
+    expect(supabase.insert).not.toHaveBeenCalled()
+  })
+
   it('rejects orders outside the refund window', async () => {
     const supabase = createSupabaseMock({
       order: {
@@ -165,6 +179,14 @@ describe('refund window basis', () => {
     ).toMatch(/expired/)
   })
 
+  it('refuses a COD order until delivery, because nothing has been paid', () => {
+    const order = { payment_status: 'cod_pending', created_at: daysAgo(1) }
+    expect(getRefundIneligibilityReason({ ...order, status: 'COD Pending' }, now)).toMatch(
+      /only after delivery/
+    )
+    expect(getRefundIneligibilityReason({ ...order, status: 'Delivered' }, now)).toBeNull()
+  })
+
   it('treats an order already in cancellation review as ineligible', () => {
     expect(
       getRefundIneligibilityReason(
@@ -206,6 +228,7 @@ function createSupabaseMock({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data: existingRefund, error: null }),
     insert,
   }

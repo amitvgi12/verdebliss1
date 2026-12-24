@@ -13,12 +13,33 @@
 --    - invoices with varied email_sent/download states for UI testing
 --    - wishlist, reviews, addresses, contact/newsletter consent test rows
 --
---  Test password for seeded auth users: TestPass123!
---  Test users:
+--  NEVER RUN THIS ON PRODUCTION. It creates confirmed accounts with orders and
+--  overwrites catalogue prices and stock. It refuses to run until you name the
+--  target and choose a password, in the same session:
+--
+--    set verdebliss.seed_target = 'test-project';
+--    set verdebliss.seed_password = '<12 characters or more>';
+--
+--  To clean up a project where it was run: supabase/purge_seeded_test_accounts.sql
+--
+--  Test users (they share the password you set):
 --    kavya@verdebliss.test  — Gold Botanist
 --    rahul@verdebliss.test  — Green Leaf
 --    priya@verdebliss.test  — Platinum Alchemist
 -- ═══════════════════════════════════════════════════════════════════════
+
+-- One transaction: when the guard below fails, nothing after it runs either.
+begin;
+
+do $$
+begin
+  if coalesce(current_setting('verdebliss.seed_target', true), '') <> 'test-project' then
+    raise exception 'Test data refused: read the header of seed_test_data.sql. Never run it on production.';
+  end if;
+  if length(coalesce(current_setting('verdebliss.seed_password', true), '')) < 12 then
+    raise exception 'Test data refused: set verdebliss.seed_password to 12 characters or more first.';
+  end if;
+end $$;
 
 create extension if not exists "uuid-ossp";
 create extension if not exists "pgcrypto";
@@ -313,7 +334,7 @@ begin
     ) values (
       uid_kavya, '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated', 'kavya@verdebliss.test',
-      crypt('TestPass123!', gen_salt('bf')), now(), now(), now(),
+      crypt(current_setting('verdebliss.seed_password'), gen_salt('bf')), now(), now(), now(),
       '{"full_name":"Kavya Menon","skin_type":"Dry"}'::jsonb,
       '{"provider":"email","providers":["email"]}'::jsonb,
       false, '', '', '', ''
@@ -331,7 +352,7 @@ begin
     ) values (
       uid_rahul, '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated', 'rahul@verdebliss.test',
-      crypt('TestPass123!', gen_salt('bf')), now(), now(), now(),
+      crypt(current_setting('verdebliss.seed_password'), gen_salt('bf')), now(), now(), now(),
       '{"full_name":"Rahul Sharma","skin_type":"Oily"}'::jsonb,
       '{"provider":"email","providers":["email"]}'::jsonb,
       false, '', '', '', ''
@@ -349,7 +370,7 @@ begin
     ) values (
       uid_priya, '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated', 'priya@verdebliss.test',
-      crypt('TestPass123!', gen_salt('bf')), now(), now(), now(),
+      crypt(current_setting('verdebliss.seed_password'), gen_salt('bf')), now(), now(), now(),
       '{"full_name":"Priya Nair","skin_type":"Combination"}'::jsonb,
       '{"provider":"email","providers":["email"]}'::jsonb,
       false, '', '', '', ''
@@ -755,6 +776,8 @@ begin
 
   raise notice 'Seeded products, users, orders, order_items, payment events, loyalty ledger, reviews, wishlist and consent rows.';
 end $$;
+
+commit;
 
 -- ──────────────────────────────────────────────────────────────────────
 -- 3) Verification output

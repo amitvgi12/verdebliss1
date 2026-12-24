@@ -24,10 +24,16 @@
  *
  * A CDN cache purge alone does NOT fix stale ISR HTML; this endpoint is required.
  */
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { PUBLIC_STATIC_ROUTES } from '@/constants/publicRoutes'
 import { getProductsServer } from '@/lib/products-server'
+
+function secretMatches(provided: string | null, secret: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value).digest()
+  return timingSafeEqual(digest(provided ?? ''), digest(secret))
+}
 
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET
@@ -37,7 +43,7 @@ export async function POST(request: Request) {
       { status: 500 }
     )
   }
-  if (request.headers.get('x-revalidate-secret') !== secret) {
+  if (!secretMatches(request.headers.get('x-revalidate-secret'), secret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

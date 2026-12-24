@@ -43,6 +43,11 @@ export function getMissingProductionEnv(): string[] {
 
 export function validateStartupEnv(): void {
   const missing = getMissingProductionEnv()
+  // Without it the origin gate is open and per-IP limits see Cloudflare's
+  // address instead of the visitor's. Previews are served without Cloudflare.
+  if (process.env.VERCEL_ENV === 'production' && !process.env.CF_ORIGIN_SECRET) {
+    missing.push('CF_ORIGIN_SECRET')
+  }
   if (missing.length === 0) return
 
   reportError('production_env_missing', {

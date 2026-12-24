@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [320, 420, 640, 750, 828, 1080, 1200, 1600, 1920],
     imageSizes: [32, 48, 64, 96, 128, 256, 384],
-    remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }],
+    remotePatterns: supabaseImagePatterns(),
   },
   poweredByHeader: false,
   reactStrictMode: true,
@@ -125,6 +125,21 @@ const nextConfig: NextConfig = {
 }
 
 export default nextConfig
+
+/**
+ * Only public files of THIS project's Supabase storage may go through the image
+ * optimiser. A `*.supabase.co` wildcard would let anyone with a free Supabase
+ * project serve and resize their own images from our domain, at our cost.
+ */
+function supabaseImagePatterns(): NonNullable<NonNullable<NextConfig['images']>['remotePatterns']> {
+  try {
+    const { protocol, hostname } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+    if (protocol !== 'https:') return []
+    return [{ protocol: 'https', hostname, pathname: '/storage/v1/object/public/**' }]
+  } catch {
+    return []
+  }
+}
 
 function canResolvePackage(pkg: string): boolean {
   try {

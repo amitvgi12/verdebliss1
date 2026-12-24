@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getUserFromAuthorizationHeader: vi.fn(),
   hasSupabaseAdminEnv: vi.fn(),
   requireSameOriginRequest: vi.fn(),
+  scheduleProductsRevalidation: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase-admin', () => ({
@@ -15,6 +16,10 @@ vi.mock('@/lib/supabase-admin', () => ({
 
 vi.mock('@/lib/csrf', () => ({
   requireSameOriginRequest: mocks.requireSameOriginRequest,
+}))
+
+vi.mock('@/lib/revalidate-products', () => ({
+  scheduleProductsRevalidation: mocks.scheduleProductsRevalidation,
 }))
 
 import { PATCH, GET } from '@/app/api/admin/orders/track/route'
@@ -342,6 +347,37 @@ describe('admin order tracking API', () => {
     expect(res.status).toBe(409)
   })
 
+  it('refuses to dispatch an order with an open or completed refund', async () => {
+    const { client, update } = createAdminMock({
+      profile: { is_staff: true },
+      order: baseOrder('Processing', 'paid'),
+      refund: { id: 'refund-1' },
+    })
+    mocks.createSupabaseAdmin.mockReturnValue(client)
+
+    const res = await PATCH(makeRequest('PATCH', { orderId: 'order-1', status: 'Shipped' }))
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/refund/)
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('lets staff record a parcel that came back undelivered', async () => {
+    const { client, update } = createAdminMock({
+      profile: { is_staff: true },
+      order: baseOrder('Shipped', 'cod_pending'),
+    })
+    mocks.createSupabaseAdmin.mockReturnValue(client)
+
+    const res = await PATCH(makeRequest('PATCH', { orderId: 'order-1', status: 'Returned' }))
+
+    expect(res.status).toBe(200)
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'Returned', payment_status: 'cancelled' })
+    )
+    expect(mocks.scheduleProductsRevalidation).toHaveBeenCalled()
+  })
+
   // ── GET couriers list ─────────────────────────────────────────────────
 
   it('returns the supported couriers list for staff', async () => {
@@ -383,10 +419,12 @@ function createAdminMock({
   profile,
   order,
   updatedRows = [{ id: 'order-1' }],
+  refund = null,
 }: {
   profile: { is_staff: boolean } | null
-  order: { id: string; status: string; payment_status?: string } | null
+  order: { id: string; status: string; payment_status?: string; shipped_at?: string } | null
   updatedRows?: Array<{ id: string }>
+  refund?: { id: string } | null
 }) {
   const profileBuilder = {
     select: vi.fn().mockReturnThis(),
@@ -411,9 +449,18 @@ function createAdminMock({
     update,
   }
 
+  const refundsBuilder = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: refund, error: null }),
+  }
+
   const client = {
     from: vi.fn((table: string) => {
       if (table === 'profiles') return profileBuilder
+      if (table === 'refunds') return refundsBuilder
       return ordersBuilder
     }),
   }

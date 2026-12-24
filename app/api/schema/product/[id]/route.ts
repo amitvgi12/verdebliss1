@@ -8,10 +8,7 @@ import { hasSupabaseAdminEnv } from '@/lib/supabase-admin'
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const [product, aggregate] = await Promise.all([
-    getProductServer(id),
-    getReviewAggregatesServer(id),
-  ])
+  const product = await getProductServer(id)
 
   // Never emit a Product offer for a missing or priceless product (with a live
   // catalogue). Keeps the offer schema consistent with the PDP, which 404s the
@@ -25,6 +22,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     return new Response('Not Found', { status: 404 })
   }
 
+  const aggregate = await getReviewAggregatesServer(product.id)
   const legalName = getLegalNameServer()
   const schemas = [
     productJsonLd(product, aggregate, legalName),

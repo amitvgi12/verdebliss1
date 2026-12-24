@@ -4,7 +4,7 @@ import {
   getUserFromAuthorizationHeader,
   hasSupabaseAdminEnv,
 } from '@/lib/supabase-admin'
-import { getRefundIneligibilityReason, OPEN_REFUND_STATUSES } from '@/lib/refunds'
+import { BLOCKING_REFUND_STATUSES, getRefundIneligibilityReason } from '@/lib/refunds'
 
 interface RefundOrderRow {
   id: string
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     }
 
     const supabase = createSupabaseAdmin()
-    const [{ data: orders, error: ordersError }, { data: openRefunds, error: refundsError }] =
+    const [{ data: orders, error: ordersError }, { data: blockingRefunds, error: refundsError }] =
       await Promise.all([
         supabase
           .from('orders')
@@ -36,26 +36,27 @@ export async function GET(request: Request) {
           .from('refunds')
           .select('order_id')
           .eq('user_id', user.id)
-          .in('status', [...OPEN_REFUND_STATUSES]),
+          .in('status', [...BLOCKING_REFUND_STATUSES]),
       ])
 
     if (ordersError) throw new Error(ordersError.message)
     if (refundsError) throw new Error(refundsError.message)
 
-    const openRefundOrderIds = new Set(
-      (openRefunds ?? [])
+    const refundedOrderIds = new Set(
+      (blockingRefunds ?? [])
         .map((refund) => refund.order_id)
         .filter((orderId): orderId is string => typeof orderId === 'string')
     )
 
     const eligibleOrders = ((orders ?? []) as RefundOrderRow[]).filter(
-      (order) => !openRefundOrderIds.has(order.id) && getRefundIneligibilityReason(order) === null
+      (order) => !refundedOrderIds.has(order.id) && getRefundIneligibilityReason(order) === null
     )
 
     return NextResponse.json({ orders: eligibleOrders })
   } catch (error) {
+    console.error('[refunds/eligible-orders]', error)
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unable to load eligible orders' },
+      { error: 'Unable to load your eligible orders right now. Please try again.' },
       { status: 400 }
     )
   }
