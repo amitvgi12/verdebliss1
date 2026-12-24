@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { watchForRecoveryLink } from '@/lib/auth-link'
 import {
   assertPublicSupabaseEnv,
   canUseStaticSupabaseFallback,
@@ -33,9 +34,14 @@ function getBrowserSupabaseClient(): SupabaseClient {
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: true,
+          // Not the library default ('implicit'), which signs the visitor in to
+          // whatever account a link carries tokens for. With PKCE a link works
+          // only in the browser that asked for it.
+          flowType: 'pkce',
         },
       }
     )
+    watchForRecoveryLink(browserClient)
   }
 
   return browserClient

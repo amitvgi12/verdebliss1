@@ -130,11 +130,11 @@ describe('AccountClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Forgot your password?' }))
 
     await waitFor(() => {
-      expect(resetPassword).toHaveBeenCalledWith('kavya@example.com')
+      expect(resetPassword).toHaveBeenCalledWith('kavya@example.com', undefined)
     })
     expect(
       await screen.findByText(
-        'Password reset email sent. Check your inbox for the secure reset link.'
+        'Password reset email sent. Open the link in this browser to set a new password.'
       )
     ).toBeInTheDocument()
   })

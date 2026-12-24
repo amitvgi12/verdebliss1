@@ -5,10 +5,12 @@ import { motion } from 'framer-motion'
 import { LogOut, Heart, Leaf } from 'lucide-react'
 import LoyaltyPanel from '@/components/features/loyalty/LoyaltyPanel'
 import ProductImage from '@/components/ui/ProductImage'
+import TurnstileWidget from '@/components/ui/TurnstileWidget'
 import { useAuthStore } from '@/store/authStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { supabase } from '@/lib/supabase'
 import { apiPost } from '@/lib/api-client'
+import { authErrorMessage } from '@/lib/auth-link'
 import { productPath } from '@/lib/seo'
 import { useProducts } from '@/hooks/useProducts'
 import { C, FONT } from '@/constants/theme'
@@ -31,21 +33,38 @@ function AuthForm({
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [resetting, setResetting] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string>()
+  const [captchaKey, setCaptchaKey] = useState(0)
+  const [bootstrapErrorSeen, setBootstrapErrorSeen] = useState(false)
   const { signIn, signUp, signInWithGoogle, resetPassword } = useAuthStore()
-  const displayedError = error || bootstrapError || ''
+  const displayedError = error || (bootstrapErrorSeen ? '' : bootstrapError) || ''
   const busy = bootstrapLoading || submitting || resetting
+
+  // A token works once, so every attempt needs a new one.
+  const renewCaptcha = () => {
+    setCaptchaToken(undefined)
+    setCaptchaKey((key) => key + 1)
+  }
 
   const submit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault()
     setError('')
+    setBootstrapErrorSeen(true)
     setNotice('')
     setSubmitting(true)
     try {
-      if (mode === 'login') await signIn(email, pass)
-      else await signUp(email, pass, name, skin)
+      if (mode === 'login') {
+        await signIn(email, pass, captchaToken)
+      } else {
+        const { session } = await signUp(email, pass, name, skin, captchaToken)
+        if (!session) {
+          setNotice('Check your inbox and open the confirmation link in this browser.')
+        }
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(authErrorMessage(e))
     } finally {
+      renewCaptcha()
       setSubmitting(false)
     }
   }
@@ -57,14 +76,16 @@ function AuthForm({
     }
 
     setError('')
+    setBootstrapErrorSeen(true)
     setNotice('')
     setResetting(true)
     try {
-      await resetPassword(email)
-      setNotice('Password reset email sent. Check your inbox for the secure reset link.')
+      await resetPassword(email, captchaToken)
+      setNotice('Password reset email sent. Open the link in this browser to set a new password.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(authErrorMessage(e))
     } finally {
+      renewCaptcha()
       setResetting(false)
     }
   }
@@ -219,6 +240,16 @@ function AuthForm({
                 ))}
               </select>
             </Field>
+          )}
+
+          {/* Sent with sign-in, sign-up and reset. Supabase decides if it is required. */}
+          {!bootstrapLoading && (
+            <TurnstileWidget
+              key={captchaKey}
+              onToken={setCaptchaToken}
+              onExpire={() => setCaptchaToken(undefined)}
+              className="flex justify-center"
+            />
           )}
 
           <motion.button

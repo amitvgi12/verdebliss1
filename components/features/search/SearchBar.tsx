@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, ArrowRight, Clock } from 'lucide-react'
@@ -24,6 +24,8 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
     }
   })
   const inputRef = useRef<HTMLInputElement | null>(null)
+  // The header holds two search bars (desktop and mobile), so the id is per bar.
+  const inputId = useId()
   const [cursor, setCursor] = useState(-1)
 
   // Fuzzy match helper
@@ -106,7 +108,14 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
 
   return (
     <div style={{ position: 'relative', flex: 1, maxWidth: 340 }}>
-      <div
+      {/* The focus ring sits on this pill, not on the input: see .search-field. */}
+      <form
+        role="search"
+        className="search-field"
+        onSubmit={(e) => {
+          e.preventDefault()
+          goToSearchResults(q)
+        }}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -118,10 +127,17 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
           transition: 'border-color 0.2s',
         }}
       >
-        <Search size={13} color={C.muted} />
+        <Search size={13} color={C.muted} aria-hidden style={{ flexShrink: 0 }} />
+        {/* The data attributes keep password managers from offering a username. */}
         <input
-          id="site-search"
-          name="search"
+          id={inputId}
+          type="search"
+          name="q"
+          autoComplete="off"
+          data-1p-ignore
+          data-bwignore
+          data-lpignore="true"
+          data-form-type="other"
           ref={inputRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -133,22 +149,29 @@ export default function SearchBar({ products }: { products: ProductSearchEntry[]
           style={{
             background: 'none',
             border: 'none',
-            outline: 'none',
             fontSize: 13,
             color: C.text,
             width: '100%',
+            minWidth: 0,
             fontFamily: 'inherit',
           }}
         />
         {q && (
-          <X
-            size={12}
-            color={C.muted}
-            style={{ cursor: 'pointer', flexShrink: 0 }}
-            onClick={() => setQ('')}
-          />
+          <button
+            type="button"
+            aria-label="Clear search"
+            // Keeps the focus in the field, so the suggestions stay open.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQ('')
+              inputRef.current?.focus()
+            }}
+            className="search-field__clear"
+          >
+            <X size={12} color={C.muted} aria-hidden />
+          </button>
         )}
-      </div>
+      </form>
 
       <AnimatePresence>
         {showDropdown && (

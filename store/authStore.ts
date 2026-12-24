@@ -1,12 +1,19 @@
 'use client'
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
+import {
+  AUTH_LINK_FAILED_MESSAGE,
+  AUTH_RETURN_PATH,
+  takeRecoveryLink,
+  takeUnusedAuthLink,
+} from '@/lib/auth-link'
 import { clearGuestCheckoutDraft } from '@/lib/checkout-draft'
 import { useWishlistStore } from '@/store/wishlistStore'
 import type { AuthState } from '@/types'
 
 const AUTH_INIT_TIMEOUT_MS = 8000
 let authListenerAttached = false
+let authLinkFailed = false
 
 /** Personal data of the signed-in customer that lives outside this store. */
 function clearCustomerData() {
@@ -70,12 +77,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } = await withTimeout(supabase.auth.getSession(), AUTH_INIT_TIMEOUT_MS)
 
       if (error) throw error
+      if (takeUnusedAuthLink()) authLinkFailed = true
 
       if (session?.user) {
-        set({ user: session.user, loading: false, initializationError: null })
+        authLinkFailed = false
+        set({
+          user: session.user,
+          loading: false,
+          initializationError: null,
+          ...(takeRecoveryLink() ? { recoveryMode: true } : {}),
+        })
         void get().fetchProfile(session.user.id)
       } else {
-        set({ user: null, profile: null, loading: false, initializationError: null })
+        set({
+          user: null,
+          profile: null,
+          loading: false,
+          initializationError: authLinkFailed ? AUTH_LINK_FAILED_MESSAGE : null,
+        })
       }
     } catch (error) {
       set({
@@ -93,25 +112,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (data && get().user?.id === userId) set({ profile: data })
   },
 
-  signIn: async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw error
-    return data
-  },
-
-  signUp: async (email, password, fullName, skinType) => {
-    const { data, error } = await supabase.auth.signUp({
+  // Supabase ignores captchaToken until CAPTCHA protection is on in its dashboard.
+  signIn: async (email, password, captchaToken) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
-      options: { data: { full_name: fullName, skin_type: skinType } },
+      options: { captchaToken },
     })
     if (error) throw error
     return data
   },
 
-  resetPassword: async (email) => {
+  signUp: async (email, password, fullName, skinType, captchaToken) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: fullName, skin_type: skinType },
+        emailRedirectTo: `${window.location.origin}${AUTH_RETURN_PATH}`,
+        captchaToken,
+      },
+    })
+    if (error) throw error
+    return data
+  },
+
+  resetPassword: async (email, captchaToken) => {
     const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/account`,
+      redirectTo: `${window.location.origin}${AUTH_RETURN_PATH}`,
+      captchaToken,
     })
     if (error) throw error
     return data
@@ -129,7 +158,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signInWithGoogle: async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/account` },
+      options: { redirectTo: `${window.location.origin}${AUTH_RETURN_PATH}` },
     })
     if (error) throw error
   },

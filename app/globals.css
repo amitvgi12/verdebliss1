@@ -151,6 +151,34 @@ video {
   box-shadow: 0 0 0 3px rgb(245 237 216 / 90%) !important;
 }
 
+/* Header search: the pill is what people see as the field, so it carries the
+   ring. On the input the ring is a second box inside the pill. */
+.search-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-forest);
+  outline-offset: -1px; /* covers the border, so there is one line */
+}
+.search-field input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.search-field input::-webkit-search-cancel-button {
+  display: none; /* the bar has its own clear button */
+}
+.search-field__clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: none;
+  border-radius: 99px;
+  background: none;
+  cursor: pointer;
+}
+
 /* ── Reduced motion (WCAG 2.3.3) ────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
